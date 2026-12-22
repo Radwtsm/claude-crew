@@ -1,7 +1,12 @@
+---
+name: regole-codice
+description: Regole di Pleyades per il codice (stile, commenti, segreti, test, git, codice di terzi) e per l'architettura. Usala prima di scrivere, cambiare o rivedere codice, script o config, e prima di progettare un servizio.
+---
+
 # Codice
 
-Regole comuni di Pleyades (plugin `codice`). Le regole tue e il CLAUDE.md del progetto vincono dove sono più
-precise; su segreti e codice di terzi solo per stringere.
+Struttura, servizi, accessi, avvisi: [`architettura.md`](architettura.md). Le regole tue e il CLAUDE.md del progetto
+vincono dove sono più precise; su segreti e codice di terzi solo per stringere.
 
 ## Prima di toccare
 - Ogni scelta ha una fonte (una persona, un punto del codice, un progetto d'esempio); senza è un'assunzione: scritta

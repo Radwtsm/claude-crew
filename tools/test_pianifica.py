@@ -18,8 +18,8 @@ for k, v in voluto.items():
         male.append(f"Settings/{k} = {None if e is None else e.text}, voluto {v}")
 if t.find("t:Triggers/t:LogonTrigger", n) is None:
     male.append("manca il trigger all'accesso")
-if t.find("t:Triggers/t:TimeTrigger/t:Repetition/t:Interval", n).text != "PT5M":
-    male.append("non ogni 5 minuti")
+if t.find("t:Triggers/t:TimeTrigger/t:Repetition/t:Interval", n).text != "PT1H":
+    male.append("non ogni ora")
 if t.find("t:Actions/t:Exec/t:Arguments", n).text != r'"C:\Users\a & b\.crew\crew.py" auto --leggero':
     male.append("argomenti cambiati (& non scappato?)")
 

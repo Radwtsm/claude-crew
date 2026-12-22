@@ -1,4 +1,4 @@
-# versione-firmata: 2
+# versione-firmata: 3
 # Toglie da Windows tutto ciò che Pleyades tools e l'app Pleiadi hanno messo, anche da un'installazione a metà:
 # non serve Python né pleyades-cli funzionante. Si lancia da Impostazioni → App → «Pleyades tools» → Disinstalla
 # (la voce la scrive installa.ps1 per prima cosa) oppure con la riga in PowerShell:
@@ -44,7 +44,7 @@ function Cartelle {
 
 function Elenco {
     $v = @()
-    if (schtasks /Query /TN 'Pleyades tools' 2>$null) { $v += 'attività pianificata «Pleyades tools» (ogni 5 minuti)' }
+    if (schtasks /Query /TN 'Pleyades tools' 2>$null) { $v += 'attività pianificata «Pleyades tools» (ogni ora)' }
     if (App-Pleiadi) { $v += "app Pleiadi $((App-Pleiadi).DisplayVersion)" }
     if (Avvio-Pleiadi) { $v += 'avvio automatico di Pleiadi' }
     $c = @(Credenziali); if ($c) { $v += "$($c.Count) voci in Gestione credenziali (accesso allo studio)" }

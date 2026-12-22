@@ -4,8 +4,6 @@
   python3 lint_regole.py [cartella]           controlla e fallisce solo sui problemi NUOVI (exit 1)
   python3 lint_regole.py [cartella] --baseline  riscrive lint-regole-baseline.txt con i problemi di oggi
   python3 lint_regole.py [cartella] --limiti=FILE  limiti di byte da FILE (di base limiti-contesto.txt, se c'è)
-  python3 lint_regole.py --hook                 hook PostToolUse: controlla il file appena scritto (JSON su stdin);
-                                                un .md fuori da ogni casa (repo, cloud, ~/.claude) → avviso a Claude
 
 Cosa controlla (README di Pleyades tools → Formato):
 - SKILL.md: frontmatter con `name` uguale alla cartella e `description` di 80-300 caratteri che dice quando usarla (si paga a ogni risposta: corta)
@@ -20,7 +18,7 @@ Cosa controlla (README di Pleyades tools → Formato):
 I problemi già presenti stanno in `lint-regole-baseline.txt` nella cartella controllata: possono solo calare.
 Solo libreria standard.
 """
-import fnmatch, glob, json, os, re, subprocess, sys
+import glob, os, re, sys
 
 MAX_RIGA = 120
 SOMME = ("somma", "descrizioni")  # righe di limiti-contesto.txt che contano più file insieme
@@ -121,72 +119,6 @@ def nuovi(root, trovati):
     return out
 
 
-def troppo_lungo(root, rel, path):
-    """limiti-contesto.txt alla radice del repo (byte massimi per glob), se c'è"""
-    lim = os.path.join(root, "limiti-contesto.txt")
-    if not os.path.exists(lim):
-        return []
-    for r in open(lim, encoding="utf-8"):
-        parti = r.split()
-        if len(parti) >= 2 and parti[0].isdigit() and parti[1] not in SOMME and any(fnmatch.fnmatch(rel, g) for g in parti[1:]):
-            n = os.path.getsize(path)
-            if n > int(parti[0]):
-                return [f"{rel}: {n} byte > {parti[0]} (dettagli in un file per tema letto quando serve)"]
-    return []
-
-
-def sparso(path):
-    """True se il file non sta in un repo git né in una delle case note (cloud sincronizzati, ~/.claude, temporanei)."""
-    import tempfile
-    d = os.path.dirname(path)
-    while d != os.path.dirname(d):
-        if os.path.exists(os.path.join(d, ".git")):
-            return False
-        d = os.path.dirname(d)
-    home = os.path.expanduser("~")
-    case = [os.path.join(home, x) for x in (".claude", "Nextcloud", os.path.join("Library", "CloudStorage"),
-                                            os.path.join("Library", "Mobile Documents"))]
-    case += [tempfile.gettempdir(), "/tmp", "/private/tmp", "/private/var/folders", "/var/folders"]
-    reale = os.path.realpath(path)
-    return not any(reale.startswith(os.path.realpath(c) + os.sep) or path.startswith(c + os.sep) for c in case)
-
-
-def hook():
-    """PostToolUse (Edit/Write) del plugin regole: controlla subito il file appena scritto, se è una regola o una
-    skill. Silenzioso se è a posto; exit 2 = Claude vede i problemi e li corregge prima di andare avanti."""
-    if "--se-manca-python3" in sys.argv:  # seconda voce dell'hook, per Windows dove c'è solo `python`
-        try:
-            if subprocess.run(["python3", "-c", "pass"], capture_output=True, timeout=10).returncode == 0:
-                return 0
-        except (OSError, subprocess.SubprocessError):
-            pass
-    try:
-        path = json.load(sys.stdin).get("tool_input", {}).get("file_path") or ""
-    except ValueError:
-        return 0
-    path = os.path.abspath(path)
-    nome, cartella = os.path.basename(path), os.path.dirname(path)
-    if nome.endswith(".md") and os.path.isfile(path) and sparso(path):
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext":
-              f"{path} è un .md fuori da ogni casa (repo, studio Nextcloud, memoria): dillo all'utente in una riga "
-              "(dove sta e perché) e proponi la casa giusta, o spostalo (crew: una casa per ogni cosa)."}}))
-        return 0
-    if not os.path.isfile(path) or not (nome in FILE or (nome.endswith(".md") and os.sep + "skills" + os.sep in cartella + os.sep)):
-        return 0
-    root = cartella
-    while not os.path.exists(os.path.join(root, ".git")) and os.path.dirname(root) != root:
-        root = os.path.dirname(root)
-    if not os.path.exists(os.path.join(root, ".git")):
-        root = cartella
-    rel = os.path.relpath(path, root)
-    trovati = nuovi(root, problemi(path, rel)) + troppo_lungo(root, rel, path)
-    if not trovati:
-        return 0
-    print("\n".join(trovati) + "\nlint_regole (plugin regole): sistemali ora, formato nel README di Pleyades tools → Formato",
-          file=sys.stderr)
-    return 2
-
-
 def troppo_lunghi(root, limiti):
     """Le righe `file: N byte > MAX` dei file oltre il loro limite."""
     fuori = []
@@ -213,8 +145,6 @@ def troppo_lunghi(root, limiti):
 
 
 def main():
-    if "--hook" in sys.argv:
-        return hook()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     root = os.path.abspath(args[0] if args else ".")
     trovati = sorted(p for f in da_controllare(root) for p in problemi(f, os.path.relpath(f, root)))

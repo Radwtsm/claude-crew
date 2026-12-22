@@ -8,7 +8,7 @@
     {
       "name": "regole",
       "source": "./plugins/regole",
-      "description": "Base per tutti: skill regole-crew (regole comuni, sempre attive), annota-lezione (un problema risolto diventa lezione per tutti), organizza-claude (struttura comune), raccogli-skill (inventario di tutti i tuoi strumenti), condividi-skill e installa-crew",
+      "description": "Base per tutti: skill regole-crew (regole comuni), annota-lezione (un problema risolto diventa lezione per tutti), organizza-claude (struttura comune), raccogli-skill (inventario di tutti i tuoi strumenti), condividi-skill e installa-crew",
       "category": "regole",
       "keywords": [
         "regole",
@@ -22,7 +22,7 @@
     {
       "name": "codice",
       "source": "./plugins/codice",
-      "description": "Per chi programma (solo Claude Code): regole sempre attive su stile, commenti, segreti, test, git, codice di terzi, trappole tecniche, architettura",
+      "description": "Per chi programma (solo Claude Code): skill con le regole su stile, commenti, segreti, test, git, codice di terzi, architettura, e le trappole tecniche",
       "category": "regole",
       "keywords": [
         "regole",
@@ -62,14 +62,11 @@
       "category": "design",
       "keywords": [
         "design",
-        "app",
-        "siti",
         "interfaccia",
         "ui",
         "ux",
-        "sito",
-        "menu",
-        "icone",
+        "schermata",
+        "layout",
         "hig",
         "swiftui"
       ]
@@ -109,19 +106,12 @@
     {
       "name": "tema-studio",
       "source": "./plugins/tema-studio",
-      "description": "Temi di Claude Code con i colori dello studio: «Pleyades Studio» (notte blu), «Pleiad Fire Red» (rosso su nero) e le tinte Pleiadi viola, verde, oro, ciano; l'aspetto di ognuno (intro, terminale, Windows) con pleyades-cli aspetto",
+      "description": "Temi di Claude Code con i colori dello studio: «Pleyades Studio» (notte blu), «Pleiad Fire Red» (rosso su nero) e le tinte Pleiadi viola, verde, oro, ciano",
       "category": "grafica",
       "keywords": [
         "grafica",
-        "tema",
-        "temi",
-        "colori",
-        "theme",
-        "/theme",
-        "rotella",
-        "spinner",
-        "barra di stato",
-        "aspetto di Claude"
+        "tema di Claude",
+        "/theme"
       ]
     },
     {
@@ -133,7 +123,8 @@
         "minecraft",
         "purpur",
         "spigot",
-        "neoforge"
+        "neoforge",
+        "server minecraft"
       ]
     },
     {
@@ -170,7 +161,7 @@
       "keywords": [
         "video",
         "motion design",
-        "animazione",
+        "animazione video",
         "reel animato",
         "intro del logo",
         "logo animato"
@@ -184,6 +175,8 @@
       "keywords": [
         "video",
         "ffmpeg",
+        "mp4",
+        "mov",
         "comprimere",
         "sottotitoli",
         "reel",

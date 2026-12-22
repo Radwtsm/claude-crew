@@ -36,6 +36,9 @@ python3 tools/test_squadra.py || exit 1
 python3 tools/test_invito.py || exit 1
 # Il setup tocca il PC solo dove serve: terminale fuori dal setup, `auto` non rimette app o attività tolte
 python3 tools/test_setup_pc.py || exit 1
+# Skill dei plugin spenti solo quando servono, silenzio sul computer di lavoro; stato.json mai perso
+python3 tools/test_dinamici.py || exit 1
+python3 tools/test_stato.py || exit 1
 # `disinstalla` rimette i file come prima del setup e lascia le cose della persona (casa finta)
 python3 tools/test_disinstalla.py || exit 1
 python3 tools/test_pianifica.py || exit 1
@@ -51,7 +54,7 @@ python3 tools/test_segreti_push.py || exit 1
 # Lo scarico dello studio non scrive fuori dalla copia (A129); firma solo voluta e solo in avanti (A128)
 python3 tools/test_studio_percorsi.py || exit 1
 python3 tools/test_firma.py || exit 1
-# Ogni plugin ha le sue `keywords` nel catalogo: da lì l'hook dei messaggi suggerisce un plugin mancante (personale.py)
+# Ogni plugin ha le sue `keywords` nel catalogo: da lì l'hook dei messaggi dà la skill di un plugin spento (personale.py)
 senza=$(python3 -c "import json;print(' '.join(p['name'] for p in json.load(open('.claude-plugin/marketplace.json'))['plugins'] if not p.get('keywords')))")
 if [ -n "$senza" ]; then
   echo "check.sh: plugin senza keywords in .claude-plugin/marketplace.json: $senza (le parole e i programmi del mestiere)" >&2

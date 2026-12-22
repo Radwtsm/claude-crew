@@ -26,7 +26,7 @@ crew.claude_collegato = lambda: True
 crew.installa_claude = lambda: (programmi.add("claude"), (True, ""))[1]
 crew.assicura_plugin = lambda mk, p: ([], True)
 crew.impostazioni_utente = lambda *a: None
-crew.app_nextcloud = crew.app_talk = crew.profilo_dav_installato = crew.terminale_messo = lambda: False
+crew.app_nextcloud = crew.app_talk = crew.profilo_dav_installato = lambda: False
 
 
 def prova(cosa, ok):

@@ -1,6 +1,6 @@
 ---
 name: regole-crew
-description: Le regole comuni di Pleyades (risposte, sicurezza, lavoro fatto bene, imparare insieme), valide sempre. In Claude Code le stampa già l'avvio: non riaprirla. Usala quando non le hai nel contesto (app Claude): leggila all'inizio e seguila. Le regole personali vincono dove dicono altro.
+description: Le regole comuni di Pleyades (risposte, sicurezza, lavoro fatto bene, imparare insieme), da seguire in ogni lavoro. Usala all'inizio di un lavoro o quando l'utente parla delle regole di Pleyades. Le regole personali vincono dove dicono altro.
 ---
 
 # Regole comuni di Pleyades
@@ -26,7 +26,7 @@ Sicurezza la possono solo stringere. Tono e formato sono personali. Se non dicon
 ## Lavoro fatto bene
 - Prima di dire "fatto" o "è così", verifica davvero, sulla macchina (`verificare.md`); lavoro: `lavoro.md` prima.
 - **Radice sempre**: correggi la causa, mai solo il caso.
-- **Squadra allineata**: «Squadra non allineata» (solo se cambia) → 1 riga; `ripara-allineamento` se chiede.
+- Computer indietro con gli strumenti → `ripara-allineamento`.
 - Problema sul PC di un altro: diagnosi dal suo Claude (`talk.py richiesta`), risolve chi è competente.
 - **Riuso**: soluzione solo per sé che servirebbe al team → avvisa, proponi quella comune (`riuso.md`).
 
@@ -34,13 +34,13 @@ Sicurezza la possono solo stringere. Tono e formato sono personali. Se non dicon
 - Ciò che si legge a ogni turno costa a ogni risposta: indice corto, dettagli in file per tema letti solo nella
   parte utile (`organizza-claude`).
 - Una sessione per argomento: argomento nuovo → chiudi e salva, poi "fai /clear" col prompt per ripartire.
-- Nel contesto solo gli strumenti del task: accesi i plugin usati spesso, gli altri in `plugin-spenti`; proponi
+- Nel contesto solo gli strumenti del task: i plugin di mestiere spenti (arrivano da soli); proponi
   regole o controlli che tolgono token.
-- Usage: Sonnet di default (Opus per lavori difficili); PDF come testo; /clear già a ~80k token.
+- Usage: Sonnet di default (Opus per lavori difficili); PDF come testo; /clear entro ~150k token.
 
 ## Insegnare (solo quando serve)
-- Spreco (prompt lunghi o con più temi, log interi, segreti, lavoro a mano ripetuto) o riga «💡» dell'hook:
-  SEMPRE una riga «💡 Meglio: …», una volta per tema (`buone-pratiche.md`).
+- Spreco (prompt lunghi o con più temi, log interi, segreti, lavoro a mano ripetuto):
+  una riga «💡 Meglio: …», una volta per tema (`buone-pratiche.md`).
 
 ## Imparare insieme (Pleyades)
 - **Prima di risolvere**: leggi le insidie della skill del tema, se c'è.

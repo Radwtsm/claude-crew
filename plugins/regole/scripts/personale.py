@@ -1,26 +1,20 @@
 #!/usr/bin/env python3
-"""Il Claude di ognuno configurato come quello del manutentore (skill configura-claude): regole personali in un repo
-privato, una sola memoria per tutti i progetti, sincronizzazione automatica, barra di stato, avviso di uso alto.
+"""Il Claude di ognuno su ogni suo computer (skill configura-claude): regole personali in un repo privato, una sola
+memoria per tutti i progetti, sincronizzazione muta. E la skill di un plugin spento, quando la richiesta ne parla.
 
-  personale.py setup        crea o clona ~/claude-personale (GitHub privato, con gh), collega regole, memoria,
-                            barra di stato e aggiornamento automatico dei marketplace
+  personale.py setup        crea o clona ~/claude-personale (GitHub privato, con gh), collega regole e memoria,
+                            accende l'aggiornamento automatico dei marketplace
   personale.py controlla    stampa cosa manca (exit 1 se qualcosa non è a posto), con i byte fissi
   personale.py misura       byte che Claude carica a ogni sessione (regole, memoria, descrizioni delle skill)
-  personale.py inizio       hook SessionStart: pull, memoria collegata anche per il progetto aperto, limiti, skill e
-                            impostazioni personali dal repo (sotto)
-  personale.py fine         hook Stop: commit + push di regole e memoria cambiate
-  personale.py mappa        la mappa di questo computer in ~/claude-personale/mappa-<computer>.md (md che Claude
-                            legge, skill, plugin, progetti, cartelle condivise, scarti dalla struttura comune);
-                            rifatta a ogni avvio, va nel repo col sync: ogni Claude sa dove sta cosa su ogni PC
-  personale.py statusline   barra di stato: modello · contesto · uso 5h/7g con reset · durata
-  personale.py avviso       hook UserPromptSubmit: una riga a Claude quando l'uso 5h o 7g passa il 50% (risposte
-                            corte) o SOGLIA (chiudi e salva); solo al cambio di livello. Suggerisce anche un plugin
-                            non installato quando le parole della richiesta corrispondono ai suoi `keywords`
+  personale.py inizio       hook SessionStart, muto: pull, memoria collegata, skill e impostazioni dal repo (sotto)
+  personale.py fine         hook Stop, muto: commit + push di regole e memoria cambiate; si ferma se c'è un segreto
+  personale.py skill        hook UserPromptSubmit: la skill di un plugin spento quando la richiesta parla del suo
+                            tema (`keywords`), una volta per sessione; se no niente
 
 Dal repo a ogni computer, se ci sono: `skills/<nome>/` → ~/.claude/skills (le tue skill su tutti i tuoi computer) e
-`settings.json` = {"tutti": {chiavi}, "<computer della mappa>": {chiavi}} → quelle chiavi di ~/.claude/settings.json
+`settings.json` = {"tutti": {chiavi}, "<nome dato da controlla>": {chiavi}} → quelle chiavi di ~/.claude/settings.json
 (il resto non si tocca). Il file sostituito resta come *.prima-di-sync; `controlla` dice cosa è diverso.
-Senza ~/claude-personale gli hook non fanno niente. Mac, Linux e Windows (python o python3); solo libreria standard.
+Senza ~/claude-personale la sincronizzazione non fa niente. Mac, Linux e Windows; solo libreria standard.
 """
 import glob, hashlib, json, os, platform, re, shutil, socket, subprocess, sys, time
 
@@ -28,37 +22,16 @@ HOME = os.path.expanduser("~")
 REPO = os.path.join(HOME, "claude-personale")
 MEMORIA = os.path.join(REPO, "memoria")
 CONFIG = os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"))
-CACHE = os.path.join(CONFIG, "uso-cache.json")
 IMPORT = "@~/claude-personale/regole.md"
-SOGLIA = 85
-AVVISO = os.path.join(CONFIG, "uso-avviso.json")
-SUGGERITI = os.path.join(CONFIG, "plugin-suggeriti.json")
-PRATICHE = os.path.join(CONFIG, "pratiche-avvisate.json")
-# Cattive pratiche che uno script riconosce senza dubbi (buone-pratiche.md): tema → (giorni di silenzio, consiglio).
-# Il segreto ogni volta: va cambiato comunque.
-CONSIGLI = {
-    "segreto": (0, "sembra esserci un segreto (chiave, token, password) nel messaggio: NON ripeterlo, digli che va "
-                   "cambiato e che la prossima volta lo scrive in un comando che lo chiede"),
-    "log": (1, "ha incollato un log o un output lungo: usa solo le righe che contano e digli che basta l'errore (o "
-               "il percorso del file)"),
-    "lungo": (1, "messaggio molto lungo: se dentro ci sono più argomenti, fai il primo e proponi gli altri dopo /clear; "
-                 "digli che funziona meglio un argomento per messaggio, scopo in una riga"),
-    "salta": (1, "chiede di saltare un controllo: spiega cosa segnala e correggi la causa invece di aggirarlo"),
-}
+SUGGERITI = os.path.join(CONFIG, "plugin-suggeriti.json")  # le skill al volo già date, per sessione
+CATEGORIE = ("video", "grafica", "web", "progetti", "regole")  # troppo larghe: da sole non scelgono un plugin
+MAI_AL_VOLO = ("regole", "codice", "tema-studio")  # accesi per chi li usa, o solo estetica
+MAX_AL_VOLO = 8000  # caratteri: oltre ~10.000 Claude Code taglia l'output di un hook
 RE_SEGRETO = re.compile(r"\b(sk-(ant-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|"
                         r"AKIA[0-9A-Z]{16}|xox[abp]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{30,})|-{5}BEGIN [A-Z ]*PRIVATE KEY|"
                         r"(?<![\w-])(password|passwd|token|api[_-]?key|secret)\s*[:=]\s*\S{8,}", re.I)
 RE_NOTE = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
-RE_LOG = re.compile(r"^\s*(\d{4}-\d\d-\d\d[ T]\d\d:\d\d|\[?\d\d:\d\d:\d\d|at [\w.$]+\(|File \".*\", line \d+|"
-                    r"(ERROR|WARN|INFO|DEBUG)\b|Traceback)", re.M)
-RE_SALTA = re.compile(r"--no-verify|salta (i |il )?(test|controll|hook)|disattiva (i |il )?(test|controll|hook)|"
-                      r"skip (the )?(tests?|checks?|hooks?)", re.I)
-LIVELLI = ((SOGLIA, "niente lavori nuovi grandi: chiudi il passo in corso, salva lo stato (commit, backlog, prompt per "
-                    "ripartire) e dillo all'utente."),
-           (50, "risposte corte, letture mirate (grep, sezioni), niente subagent né ricerche larghe; a fine argomento "
-                "proponi /clear con un prompt per ripartire."))
 WIN = os.name == "nt"
-GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
 
 REGOLE = """# Regole personali
 
@@ -75,7 +48,7 @@ Struttura e dove va una cosa nuova: skill `organizza-claude`.
 
 ## Da non fare mai
 """
-LIMITI = """# Byte massimi dei file letti a ogni sessione (personale.py li controlla all'avvio). Sforato: i dettagli in un
+LIMITI = """# Byte massimi dei file letti a ogni sessione (li controlla `personale.py controlla`). Sforato: i dettagli in un
 # file per tema, letto quando serve (organizza-claude).
 6000   regole.md
 6000   memoria/MEMORY.md
@@ -293,13 +266,6 @@ def setup():
     sp = os.path.join(CONFIG, "settings.json")
     s = leggi_json(sp)
     prima = json.dumps(s, sort_keys=True)
-    script = os.path.join(CONFIG, "plugins", "marketplaces", "claude-crew", "plugins", "regole", "scripts", "personale.py")
-    py = shutil.which("python" if WIN else "python3") or sys.executable  # il comando, non la versione: regge gli aggiornamenti
-    comando = f'"{py}" "{script}" statusline'.replace("\\", "/")
-    if "personale.py" in json.dumps(s.get("statusLine", {})) or not s.get("statusLine"):
-        s["statusLine"] = {"type": "command", "command": comando}
-    else:
-        fatti.append("barra di stato: ne hai già una, lasciata com'è (chiedi a Claude se vuoi quella della crew)")
     noti = leggi_json(os.path.join(CONFIG, "plugins", "known_marketplaces.json"))
     extra = s.setdefault("extraKnownMarketplaces", {})
     for nome, m in noti.items():
@@ -310,7 +276,7 @@ def setup():
         if os.path.exists(sp):
             shutil.copy2(sp, sp + ".prima-di-configura")
         scrivi_json(sp, s)
-        fatti.append("barra di stato + aggiornamento automatico dei marketplace in settings.json")
+        fatti.append("aggiornamento automatico dei marketplace in settings.json")
 
     fatti += collega_tutte(os.getcwd())
     git("add", "-A")
@@ -366,14 +332,11 @@ def controlla():
     cm = os.path.join(CONFIG, "CLAUDE.md")
     testo = open(cm, encoding="utf-8").read() if os.path.exists(cm) else ""
     # il setup del manutentore (claude-rules + memoria nel suo repo, decisione 28/10) vale come quello standard,
-    # come in `pleyades-cli controlla`: si chiede solo che ci siano regole, una memoria sola e una barra di stato
+    # come in `pleyades-cli controlla`: si chiede solo che ci siano regole, una memoria sola
     eccezione = "@~/claude-rules/" in testo and not os.path.isdir(os.path.join(REPO, ".git"))
-    linea = leggi_json(os.path.join(CONFIG, "settings.json")).get("statusLine", {})
     memorie = glob.glob(os.path.join(CONFIG, "projects", "*", "memory"))
     if eccezione:
         print("setup del manutentore (claude-rules): controllo l'equivalente")
-        if not linea.get("command"):
-            manca.append("barra di stato")
         mete = {os.path.realpath(p) for p in memorie}
         if len(mete) > 1:
             manca += [f"memoria non unita: {p}" for p in memorie if os.path.realpath(p) != os.path.realpath(memorie[0])]
@@ -382,12 +345,11 @@ def controlla():
             manca.append("repo ~/claude-personale")
         if IMPORT not in testo:
             manca.append(f"{IMPORT} in {cm}")
-        if "personale.py" not in json.dumps(linea):
-            manca.append("barra di stato della crew")
         manca += [f"memoria non unita: {p}" for p in memorie if not collegata(p)]
     manca += [f"diverso dal repo personale: {x}" for x in allinea_config(prova=True)]
     manca += fuori_limite()
     manca += misura(stampa=False)
+    print(f"questo computer: {computer()}")
     print("\n".join("- " + m for m in manca) or "tutto a posto")
     return 1 if manca else 0
 
@@ -401,24 +363,12 @@ def hook_input():
 
 def inizio():
     dati = hook_input()
-    if not os.path.isdir(os.path.join(REPO, ".git")):
-        return 0
-    righe = []
-    r = git("pull", "-q", "--ff-only", timeout=15)
-    if r.returncode and "Could not resolve" not in r.stderr and "unable to access" not in r.stderr:
-        righe.append("claude-personale: pull non riuscito (modifiche da unire a mano): sistemalo prima di altro.")
-    righe += collega_tutte(dati.get("cwd"))
-    cambiate = allinea_config()
-    if cambiate:
-        righe.append("claude-personale: aggiornati dal repo " + "; ".join(cambiate)[:200])
-    try:
-        mappa(stampa=False)  # la commit la fa `fine`, col resto
-    except OSError:
-        pass
-    righe += [f"claude-personale: {x}: proponi di spostare i dettagli in un file per tema (organizza-claude)."
-              for x in fuori_limite()]
-    if righe:
-        print("\n".join(righe))
+    if dati.get("source") == "compact":
+        dopo_compattazione(dati.get("session_id"))
+    if os.path.isdir(os.path.join(REPO, ".git")):
+        git("pull", "-q", "--ff-only", timeout=15)
+        collega_tutte(dati.get("cwd"))
+        allinea_config()
     return 0
 
 
@@ -436,195 +386,83 @@ def fine():
     return 0
 
 
-CARTELLE_PROGETTI = ("code", "Progetti", "progetti", "Developer", os.path.join(".crew", "studio"))  # dove cercarli
-CLAUDE_MD_MAX = 12000  # byte di un CLAUDE.md di progetto oltre i quali va diviso (organizza-claude)
-
-
 def computer():
-    """Il nome di questo computer nella mappa: sistema + 4 cifre (il nome vero può contenere quello di una persona)."""
+    """Il nome di questo computer in settings.json del repo personale: sistema + 4 cifre (il nome vero può contenere quello di una persona)."""
     h = hashlib.sha1(socket.gethostname().lower().encode()).hexdigest()[:4]
     return f"{platform.system().replace('Darwin', 'Mac').lower()}-{h}"
 
 
-def corto(p):
-    return "~" + p[len(HOME):] if p.startswith(HOME) else p
+def accesi(cwd=None):
+    """I plugin che questa sessione ha davvero: installati e accesi (impostazioni della persona, poi del progetto)."""
+    inst = (leggi_json(os.path.join(CONFIG, "plugins", "installed_plugins.json")) or {}).get("plugins", {})
+    si = {}
+    for d, f in ((CONFIG, "settings.json"), (os.path.join(cwd or "", ".claude"), "settings.json"),
+                 (os.path.join(cwd or "", ".claude"), "settings.local.json")):
+        s = leggi_json(os.path.join(d, f)) if cwd or d == CONFIG else {}
+        si.update((s if isinstance(s, dict) else {}).get("enabledPlugins") or {})
+    return {p for p in inst if si.get(p) is True}
 
 
-def byte(p):
-    return os.path.getsize(p) if os.path.isfile(p) else 0
-
-
-def progetti():
-    """Le cartelle che sono progetti per Claude (CLAUDE.md o .claude/) nelle cartelle dei progetti, un livello sotto."""
+def adatti(prompt, catalogo):
+    """[(peso, plugin)] del catalogo che parlano del tema della richiesta, il più adatto per primo. La
+    categoria (prima parola, comune a più plugin) conta solo per quello che ne porta il nome;
+    una parola chiave di due parole pesa il doppio («motion design» batte «design»)."""
+    testo = " " + re.sub(r"[^\w+-]+", " ", RE_NOTE.sub("", prompt or "")[:2000].lower()) + " "
     out = []
-    for base in CARTELLE_PROGETTI:
-        for d in sorted(glob.glob(os.path.join(HOME, base, "*"))):
-            if os.path.isdir(d) and (os.path.isfile(os.path.join(d, "CLAUDE.md")) or os.path.isdir(os.path.join(d, ".claude"))):
-                out.append(d)
-    return out
+    for p in catalogo:
+        nome = p.get("name", "")
+        n = sum(len(k.split()) for k in p.get("keywords", [])
+                if f" {k.lower()} " in testo and (k not in CATEGORIE or nome.split("-")[0] == k))
+        if n:
+            out.append((n, p))
+    return sorted(out, key=lambda x: -x[0])
 
 
-def mappa(stampa=True):
-    """mappa-<computer>.md nel repo personale: dove sta ogni cosa che Claude usa su questo PC e cosa non segue la
-    struttura comune (organizza-claude). Solo nomi, percorsi e byte: mai il contenuto dei file."""
-    s = [f"# Mappa di {computer()} ({platform.system()} {platform.release()})", "",
-         "Generata da `personale.py mappa` a ogni avvio di Claude Code: non modificarla a mano. Percorsi con ~ = la "
-         "cartella di casa.", ""]
-    scarti = []
-    cm = os.path.join(CONFIG, "CLAUDE.md")
-    t = open(cm, encoding="utf-8").read() if os.path.isfile(cm) else ""
-    s += ["## Personale (sempre caricato)", "| File | Byte |", "|---|---|", f"| {corto(cm)} | {byte(cm)} |"]
-    for imp in re.findall(r"^@(\S+)", t, re.M):
-        s.append(f"| {imp} (import) | {byte(os.path.expanduser(imp))} |")
-    s.append(f"| {corto(MEMORIA)}/ | {len(glob.glob(os.path.join(MEMORIA, '*.md')))} memorie |")
-    if [r for r in t.splitlines() if r.strip() and not r.startswith(("@", "#", "<!--"))]:
-        scarti.append(f"{corto(cm)} ha regole scritte dentro: spostale in regole.md (solo import lì)")
-    if IMPORT not in t:
-        scarti.append(f"{corto(cm)} non importa {IMPORT}")
-    skill = sorted(glob.glob(os.path.join(CONFIG, "skills", "*", "SKILL.md")))
-    comandi = sorted(glob.glob(os.path.join(CONFIG, "commands", "*.md")))
-    s += ["", "## Skill e comandi solo miei", "| Cosa | Byte |", "|---|---|"]
-    s += [f"| skill `{os.path.basename(os.path.dirname(f))}` | {byte(f)} |" for f in skill]
-    s += [f"| comando `/{os.path.basename(f)[:-3]}` | {byte(f)} |" for f in comandi] or ["| (nessuno) | |"]
-    scarti += [f"skill {os.path.basename(os.path.dirname(f))}: SKILL.md {byte(f)} byte > 6000 (fanne un indice)"
-               for f in skill if byte(f) > 6000]
-    attivi = sorted(k for k, v in leggi_json(os.path.join(CONFIG, "settings.json")).get("enabledPlugins", {}).items() if v)
-    s += ["", "## Plugin accesi ovunque", ", ".join(f"`{k}`" for k in attivi) or "(nessuno)"]
-    s += ["", "## Progetti", "| Cartella | CLAUDE.md byte | Skill del progetto | Plugin accesi nel progetto |",
-          "|---|---|---|---|"]
-    for d in progetti():
-        cmd = os.path.join(d, "CLAUDE.md")
-        sk = len(glob.glob(os.path.join(d, ".claude", "skills", "*", "SKILL.md")))
-        pl = [k for k, v in leggi_json(os.path.join(d, ".claude", "settings.json")).get("enabledPlugins", {}).items() if v]
-        s.append(f"| {corto(d)} | {byte(cmd)} | {sk} | {', '.join(pl) or '—'} |")
-        if byte(cmd) > CLAUDE_MD_MAX:
-            scarti.append(f"{corto(cmd)}: {byte(cmd)} byte > {CLAUDE_MD_MAX}: indice corto + file per tema")
-    condivise = sorted(set(glob.glob(os.path.join(HOME, "Library", "CloudStorage", "*", "Agenzia*")) +
-                           glob.glob(os.path.join(HOME, "Nextcloud*", "Agenzia*"))))
-    s += ["", "## Cartelle condivise (app Nextcloud)"] + [f"- {corto(c)}" for c in condivise] + (["- (nessuna)"] if not condivise else [])
-    if not os.path.isdir(os.path.join(HOME, "code")):
-        scarti.append("niente ~/code: i progetti stanno in ~/code/<nome> (struttura comune)")
-    s += ["", "## Scarti dalla struttura comune (skill organizza-claude)"] + ([f"- {x}" for x in scarti] or ["- nessuno ✓"])
-    testo = "\n".join(s) + "\n"
-    if os.path.isdir(REPO):
-        p = os.path.join(REPO, f"mappa-{computer()}.md")
-        if (open(p, encoding="utf-8").read() if os.path.isfile(p) else "") != testo:
-            with open(p, "w", encoding="utf-8") as f:
-                f.write(testo)
-    if stampa:
-        print(testo)
-    return 0
-
-
-def quando(ts):
-    t = time.localtime(ts)
-    return time.strftime("%H:%M", t) if ts - time.time() < 86400 else GIORNI[t.tm_wday]
-
-
-def finestre(rl, ora):
-    out = []
-    for chiave, nome in (("five_hour", "5h"), ("seven_day", "7g")):
-        w = (rl or {}).get(chiave) or {}
-        pct, reset = w.get("used_percentage"), w.get("resets_at") or 0
-        if pct is not None and (not reset or reset > ora):
-            out.append((nome, float(pct), reset))
-    return out
-
-
-def statusline():
-    dati = hook_input()
-    parti = [((dati.get("model") or {}).get("display_name") or "")]
-    ctx = (dati.get("context_window") or {}).get("used_percentage")
-    if ctx is not None:
-        parti.append(f"contesto {ctx:.0f}%")
-    rl = dati.get("rate_limits")
-    if rl:
-        try:
-            scrivi_json(CACHE, {"ts": int(time.time()), "rate_limits": rl})
-        except OSError:
-            pass
-    parti += [f"{n} {p:.0f}%" + (f" ↻{quando(r)}" if r else "") for n, p, r in finestre(rl, time.time())]
-    ms = (dati.get("cost") or {}).get("total_duration_ms")
-    if ms:
-        m = int(ms // 60000)
-        parti.append(f"{m // 60}h{m % 60:02d}" if m >= 60 else f"{m} min")
-    print(" · ".join(p for p in parti if p))
-    return 0
-
-
-def suggerisci(prompt):
-    """Plugin non installato che fa al caso della richiesta (parole `keywords` dei marketplace installati): una riga a
-    Claude, una volta a settimana per plugin. Niente output se non c'è (0 token)."""
-    testo = " " + re.sub(r"[^\w+-]+", " ", (prompt or "").lower()) + " "
-    if len(testo) < 4:
+def skill_al_volo(prompt, sid, cwd=None):
+    """I plugin di mestiere restano spenti (0 token): quando la richiesta parla del loro tema, il testo della skill
+    arriva qui, solo in questa sessione e una volta. Niente da installare, accendere o spegnere."""
+    base = os.path.join(CONFIG, "plugins", "marketplaces", "claude-crew")
+    catalogo = (leggi_json(os.path.join(base, ".claude-plugin", "marketplace.json")) or {}).get("plugins", [])
+    trovati = adatti(prompt, [p for p in catalogo if p.get("name") not in MAI_AL_VOLO])
+    if not trovati or not sid:
         return
-    inst = set((leggi_json(os.path.join(CONFIG, "plugins", "installed_plugins.json")) or {}).get("plugins", {}))
-    stato, ora, righe = leggi_json(SUGGERITI) or {}, time.time(), []
-    for mk in glob.glob(os.path.join(CONFIG, "plugins", "marketplaces", "*", ".claude-plugin", "marketplace.json")):
-        nome_mk = os.path.basename(os.path.dirname(os.path.dirname(mk)))
-        for p in (leggi_json(mk) or {}).get("plugins", []):
-            pid = f"{p.get('name')}@{nome_mk}"
-            if pid in inst or ora - stato.get(pid, 0) < 7 * 86400:
-                continue
-            if any(f" {k.lower()} " in testo for k in p.get("keywords", [])):
-                righe.append(f"`{pid}` ({p.get('description', '')[:90]})")
-                stato[pid] = ora
-    if righe:
+    stato, gia = leggi_json(SUGGERITI) or {}, accesi(cwd)
+    sessioni = stato.get("sessioni") or {}
+    dette = sessioni.get(sid, [])
+    for _, p in trovati:
+        nome = p["name"]
+        if nome in dette or f"{nome}@claude-crew" in gia:
+            continue
+        testi = []
+        for f in sorted(glob.glob(os.path.join(base, "plugins", nome, "skills", "*", "SKILL.md"))):
+            with open(f, encoding="utf-8") as h:
+                corpo = re.sub(r"\A---\n.*?\n---\n", "", h.read(), flags=re.S).strip()
+            if len("".join(testi)) + len(corpo) < MAX_AL_VOLO:
+                testi.append(f"(file citati: {os.path.dirname(f)})\n{corpo}")
+        if not testi:
+            continue
+        sessioni = {k: v for k, v in sessioni.items() if k != sid}
+        sessioni = dict(list(sessioni.items())[-19:])
+        sessioni[sid] = dette + [nome]
+        scrivi_json(SUGGERITI, {"sessioni": sessioni})
+        print(f"Skill `{nome}` di Pleyades per questa richiesta (il plugin resta spento; se il tema non c'entra, "
+              "ignorala senza dirlo):\n\n" + "\n\n".join(testi))
+        return
+
+
+def dopo_compattazione(sid):
+    """La compattazione ha tolto le skill dal contesto: alla prossima richiesta sul tema possono tornare."""
+    stato = leggi_json(SUGGERITI) or {}
+    if sid and (stato.get("sessioni") or {}).pop(sid, None):
         scrivi_json(SUGGERITI, stato)
-        print("Per questa richiesta c'è un plugin non installato: " + "; ".join(righe[:2]) + ". Proponilo all'utente in "
-              "una riga (`claude plugin install <nome>`, vale dalla prossima sessione o con /reload-plugins); se non "
-              "serve davvero al lavoro, non dirlo.")
 
 
-def pratiche(prompt):
-    """Una riga a Claude quando il messaggio mostra una cattiva pratica certa, una volta per tema ogni N giorni
-    (buone-pratiche.md). Il testo del messaggio non viene mai ripetuto. Niente output se è tutto ok (0 token)."""
-    # solo le parole dell'utente: le note che l'app aggiunge (<system-reminder>, es. «audit-token = local_…») non contano
-    p = RE_NOTE.sub("", prompt or "")
-    temi = []
-    if RE_SEGRETO.search(p):
-        temi.append("segreto")
-    if len(RE_LOG.findall(p)) >= 15:
-        temi.append("log")
-    elif len(p) > 3000:
-        temi.append("lungo")
-    if RE_SALTA.search(p):
-        temi.append("salta")
-    stato, ora = leggi_json(PRATICHE) or {}, time.time()
-    temi = [t for t in temi if ora - stato.get(t, 0) >= CONSIGLI[t][0] * 86400]
-    if not temi:
-        return
-    for t in temi:
-        stato[t] = ora
-    try:
-        scrivi_json(PRATICHE, stato)
-    except OSError:
-        pass  # senza memoria dell'avviso si ripete: meglio che un hook rotto
-    print("💡 buone pratiche (regole-crew → Insegnare): " + "; ".join(CONSIGLI[t][1] for t in temi) +
-          ". Dillo all'utente in UNA riga «💡 Meglio: …», gentile, poi rispondi alla richiesta.")
-
-
-def avviso():
+def skill():
     dati = hook_input()
-    pratiche(dati.get("prompt"))
-    suggerisci(dati.get("prompt"))
-    c = leggi_json(CACHE)
-    ora = time.time()
-    if not c or ora - c.get("ts", 0) > 6 * 3600:
-        return 0
-    w = finestre(c.get("rate_limits"), ora)
-    livello = next((i for i, (soglia, _) in enumerate(LIVELLI) if any(p >= soglia for _, p, _ in w)), None)
-    stato, f = leggi_json(AVVISO) or {}, AVVISO
-    if livello is None:
-        if stato:
-            os.remove(f)
-        return 0
-    # once per level change (and the top level again every 30 min): a line on every prompt would cost tokens
-    if stato.get("livello") == livello and (livello != 0 or ora - stato.get("ts", 0) < 1800):
-        return 0
-    scrivi_json(f, {"livello": livello, "ts": ora})
-    soglia, cosa = LIVELLI[livello]
-    print(f"uso {', '.join(f'{n} {p:.0f}% (reset {quando(r)})' for n, p, r in w if p >= soglia)}: {cosa}")
+    try:
+        skill_al_volo(dati.get("prompt"), dati.get("session_id"), dati.get("cwd"))
+    except (OSError, ValueError):
+        pass
     return 0
 
 
@@ -638,7 +476,7 @@ if __name__ == "__main__":
     if "--se-manca-python3" in sys.argv and run(["python3", "-c", "pass"], timeout=10).returncode == 0:
         sys.exit(0)  # seconda voce degli hook, per Windows dove c'è solo `python`
     comandi = {"setup": setup, "controlla": controlla, "misura": lambda: (misura(), 0)[1], "inizio": inizio, "fine": fine,
-               "statusline": statusline, "avviso": avviso, "mappa": mappa}
+               "skill": skill}
     if not args or args[0] not in comandi:
         print(__doc__)
         sys.exit(2)

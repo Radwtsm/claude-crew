@@ -5,9 +5,10 @@ description: Indice dei plugin di Pleyades, una riga ciascuno (3D, grafica, vide
 
 # Plugin di Pleyades: quale serve per cosa
 
-Se il tema serve al lavoro e le skill del plugin non sono tra le tue: proponi in una riga di riaccenderlo
-(`claude plugin enable <nome>@claude-crew`, se manca `claude plugin install <nome>@claude-crew`; vale con
-`/reload-plugins`). Una volta per tema; se non serve davvero, taci. Gestione completa: skill `installa-crew`.
+I plugin di mestiere stanno spenti: quando una richiesta parla del loro tema, un hook dà a Claude la skill per
+quella sessione, senza accendere niente. Se il tema è qui e la skill non è arrivata, leggi
+`~/.claude/plugins/marketplaces/claude-crew/plugins/<nome>/skills/*/SKILL.md`. Accenderne uno per sempre conviene
+solo a chi lo usa ogni giorno: `claude plugin enable <nome>@claude-crew`. Gestione: skill `installa-crew`.
 
 - `codice`: scrivere codice, script, hook, ssh, Docker, test, git.
 - `design-app`: schermate, menu, flussi di app e siti; linee guida Apple.

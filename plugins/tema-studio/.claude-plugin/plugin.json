@@ -1,19 +1,12 @@
 {
   "name": "tema-studio",
-  "description": "Temi di Claude Code con i colori dello studio: «Pleyades Studio» (notte blu), «Pleiad Fire Red» (rosso su nero) e le tinte Pleiadi viola, verde, oro, ciano; l'aspetto di ognuno (intro, terminale, Windows) con pleyades-cli aspetto",
+  "description": "Temi di Claude Code con i colori dello studio: «Pleyades Studio» (notte blu), «Pleiad Fire Red» (rosso su nero) e le tinte Pleiadi viola, verde, oro, ciano",
   "author": {
     "name": "crew"
   },
   "keywords": [
     "grafica",
-    "tema",
-    "temi",
-    "colori",
-    "theme",
-    "/theme",
-    "rotella",
-    "spinner",
-    "barra di stato",
-    "aspetto di Claude"
+    "tema di Claude",
+    "/theme"
   ]
 }

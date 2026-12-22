@@ -19,13 +19,19 @@ def vietato(*a, **k):
 crew.ha = lambda x: False  # niente `claude plugin` veri
 crew.casa_di_prova = lambda: True  # Windows non ha pwd: senza, `pianifica` creerebbe l'attività vera
 crew.run = vietato  # nessun programma vero
-crew.tema_windows = crew.tema_terminale = crew.tema_iterm = crew.tema_prompt = crew.tema_salvaschermo = vietato
-crew.terminale_messo = lambda: False
-for t in (False, None):
-    try:
-        crew.tema(terminale=t)
-    except AssertionError as e:
-        male.append(f"tema(terminale={t}): {e}")
+for c in (["intro"], ["salvaschermo"], ["tema"], ["aspetto"]):  # l'aspetto non c'è più: comandi vecchi innocui
+    crew.sys.argv = ["crew.py"] + c
+    if crew.main() != 0:
+        male.append(f"{c[0]}: non esce pulito")
+for lavoro in (False, True):  # computer non tuo: in ~/.claude solo ciò senza cui i plugin non arrivano
+    crew.salva_stato(profilo="lavoro" if lavoro else "casa")
+    p = os.path.join(os.environ["HOME"], ".claude", "settings.json")
+    if os.path.exists(p):
+        os.remove(p)
+    crew.impostazioni_utente()
+    if ("autoCompactWindow" in crew.leggi_json(p, {})) == lavoro:
+        male.append(f"autoCompactWindow sbagliato (lavoro={lavoro})")
+crew.salva_stato(profilo="casa")
 
 installate = []
 crew.installa_app_mac = crew.installa_app_windows = lambda app: installate.append(app["nome"]) or crew.Esito("x", True)

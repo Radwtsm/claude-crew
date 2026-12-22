@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# versione-firmata: 4
+# versione-firmata: 5
 """pleyades-cli (Pleyades tools): la guida unica per entrare nei progetti, anche per chi non programma.
 
     pleyades-cli (o pley)           la prima volta la guida; poi un menu
@@ -31,36 +31,28 @@
                                     mai rossi), sistemi e chi li fa; l'app e le skill leggono questo elenco
     pleyades-cli auto [--subito]    (hook d'avvio di regole e «📦 Push» nella stanza, in background) aggiorna tutto, poi
                                     `controlla --talk` solo se il riassunto è cambiato o ha più di 3 giorni
-    pleyades-cli pianifica [--togli]   l'attività del sistema che lancia `auto` all'accesso e ogni 5 minuti, anche a
+    pleyades-cli pianifica [--togli]   l'attività del sistema che lancia `auto` all'accesso e ogni ora, anche a
                                     Claude chiuso (launchd, Utilità di pianificazione, cron); `auto` la rimette, non dopo --togli
     pleyades-cli disinstalla [--prova] [--si]   toglie ciò che il setup ha messo (attività, comando e PATH, terminale,
                                     chiavi di Claude, icona, portachiavi, ~/.crew); --prova elenca soltanto, --si non
                                     chiede. Restano programmi, plugin, progetti e git config: alla fine come toglierli.
                                     Windows, tutto anche senza Python (app, plugin, installazione a metà): Impostazioni
                                     → App → «Pleyades tools», o disinstalla.ps1 (INSTALLA.md)
-    pleyades-cli intro [--256] [--resta]   le 7 Pleiadi in pixel art con forme 3D, titolo, frase e nome del tuo
-                                    aspetto (un tasto la salta); la prima volta poi chiede l'aspetto; --resta: le
-                                    forme girano finché premi un tasto; --256: colori per i terminali vecchi
-    pleyades-cli finestre [--togli] (Windows) i colori dell'aspetto su tutto Windows: modo scuro, la tinta su barre del
-                                    titolo e bordi (Start e barra delle applicazioni scure); --togli rimette quelli di prima
-    pleyades-cli salvaschermo       la scena che fluttua finché premi un tasto, poi lo schermo com'era (parte da sola
-                                    dopo i minuti scelti in `aspetto` senza scrivere al prompt)
-    pleyades-cli aspetto            il tuo aspetto (nome, titolo, frase, colori, forme 3D) con anteprima, poi
-                                    uguale ovunque: Claude, terminale (Mac, iTerm2, Windows Terminal), prompt Starship
-    pleyades-cli tema               parole Pleyades nella rotella di Claude + terminale «Pleiad Fire Red» nero con
-                                    l'intro (Mac: profilo del Terminale; Windows: Windows Terminal e PowerShell)
+    pleyades-cli aspetto --togli    toglie i colori messi dalle versioni di prima (terminale, prompt, salvaschermo,
+                                    tema e parole di Claude, colori di Windows): oggi non se ne mettono più
     pleyades-cli hook               (per un hook SessionStart) installa i plugin che il progetto aperto chiede e mancano
-    pleyades-cli profilo casa|lavoro   che computer è: «lavoro» = solo le regole comuni, niente progetti, Talk o Nextcloud
+    pleyades-cli profilo casa|lavoro   che computer è: «lavoro» = solo le regole comuni e il comando: niente
+                                    attività pianificate, progetti, Talk o Nextcloud, niente in più in Claude
     pleyades-cli prendi NOME ["perché"] / pleyades-cli togli NOME   un plugin di Pleyades tools solo su questo computer (per il lavoro),
                             segnato in locale con data e motivo; `pleyades-cli aggiorna` non ne aggiunge mai altri
 
 Un progetto dice cosa gli serve in `.claude/progetto.json` del suo repo (stanza, talk, cartelle, plugin,
-marketplace, passi, dopo, primo_prompt, moduli, marchio, comando, tipo, allineamento = cartella dello studio dove ogni
+marketplace, passi, dopo, primo_prompt, moduli, comando, tipo, allineamento = cartella dello studio dove ogni
 computer scrive il suo stato, letta da `squadra` e dall'app); i plugin di `.claude/settings.json` con valore true contano anche loro.
 `tipo`: «squadra» (l'agenzia: workflow unificati, regole personali, kit) o «progetto» (solo comunicare su quel
 progetto, in automatico); senza `tipo` è squadra chi ha `ruolo` o `cartelle`.
-L'indirizzo di Nextcloud viene dal `talk.py` del progetto, l'aspetto dal suo `marchio` (se c'è) e `comando` dà un
-secondo nome allo stesso programma (es. il nome dello studio): questo file è pubblico e non ne contiene.
+L'indirizzo di Nextcloud viene dal `talk.py` del progetto; `comando` dà un secondo nome allo stesso programma (es. il
+nome dello studio): questo file è pubblico e non ne contiene.
 Progetti dallo studio: ogni cartella condivisa che contiene `.claude/progetto.json` (copia di sola lettura del repo,
 con `.claude-plugin/` e `plugins/`) è un progetto: chi non ha accesso al repo GitHub (`repo` in progetto.json) la
 riceve in ~/.crew/studio/ e i suoi plugin come marketplace locale; le proposte vanno nella cartella `proposte`.
@@ -159,10 +151,10 @@ PASSI = [
      "sistemi": "mac windows linux", "fa": "cli",
      "esiti": ["comando pleyades-cli", "comando `pleyades-cli` (per la prossima volta)", "pleyades-cli",
                "pleyades-cli aggiornato"],
-     "spiega": "Il comando `pleyades-cli` (e `pley`) nel terminale e l'icona sul desktop, per chi preferisce il terminale.", "dipende": []},
+     "spiega": "Il comando `pleyades-cli` (e `pley`) nel terminale per chi preferisce il terminale.", "dipende": []},
     {"id": "auto", "nome": "Aggiornamento automatico", "livello": "obbligatorio", "sistemi": "mac windows linux",
      "fa": "cli", "esiti": ["aggiornamento automatico pianificato", "aggiornamento automatico (auto)"],
-     "spiega": "Ogni 5 minuti, anche a Claude chiuso, porta regole, plugin e progetti all'ultima versione: resti allineato senza pensarci.", "dipende": []},
+     "spiega": "Ogni ora, anche a Claude chiuso, porta regole, plugin e progetti all'ultima versione: resti allineato senza pensarci.", "dipende": []},
     {"id": "progetti", "nome": "Progetti (repo, plugin, passi, hook)", "livello": "obbligatorio",
      "sistemi": "mac windows linux", "fa": "cli",
      "esiti": ["progetti", "{}", "repo in {}", "{}: plugin", "plugin del progetto ({})", "passi del progetto",
@@ -194,11 +186,6 @@ PASSI = [
     {"id": "calendario", "nome": "Calendario e Contatti", "livello": "facoltativo", "sistemi": "mac",
      "fa": "cli", "esiti": ["Calendario e Contatti del Mac"],
      "spiega": "Calendario e Contatti del Mac collegati allo studio.", "dipende": ["talk"]},
-    {"id": "aspetto", "nome": "Aspetto (terminale, Claude, Windows)", "livello": "facoltativo",
-     "sistemi": "mac windows linux", "fa": "cli",
-     "esiti": ["look Pleyades (terminale + Claude)", "look Pleyades (Claude)", "aspetto messo ovunque",
-               "colori di Windows"],
-     "spiega": "I colori del tuo aspetto su terminale, Claude e (Windows) finestre.", "dipende": []},
     {"id": "app", "nome": "App del progetto (Pleiadi)", "livello": "obbligatorio", "sistemi": "mac windows",
      "fa": "cli", "esiti": ["app {}", "accesso per l'app Pleiadi"],
      "spiega": "L'app Pleiadi: la installa la riga di installazione e si aggiorna da sola.", "dipende": []},
@@ -211,7 +198,7 @@ PASSI = [
      "spiega": "Modifiche ai progetti non ancora pubblicate.", "dipende": []},
     {"id": "disinstalla", "nome": "Disinstallazione (pleyades-cli disinstalla)", "livello": "azione",
      "sistemi": "mac windows linux", "fa": "cli",
-     "esiti": ["disinstalla: attività pianificata", "disinstalla: colori di Windows", "disinstalla: terminale",
+     "esiti": ["aspetto tolto", "disinstalla: attività pianificata", "disinstalla: colori di Windows", "disinstalla: terminale",
                "disinstalla: impostazioni di Claude", "disinstalla: comandi e PATH", "disinstalla: prompt e salvaschermo",
                "disinstalla: icona sul desktop", "disinstalla: accesso allo studio", "disinstalla: portachiavi", "disinstalla: cartelle di pleyades-cli"],
      "spiega": "Cosa ha tolto `pleyades-cli disinstalla`.", "dipende": []},
@@ -294,16 +281,11 @@ def run(*cmd, cwd=None, timeout=300, vivo=False):
             tty = None
             if not WIN and sys.stdout.isatty():  # l'input dal terminale vero (/dev/ttys…), non da /dev/tty: Claude
                 tty = open(os.ttyname(sys.stdout.fileno()), "rb")  # Code (Bun) su macOS si ferma con «kqueue EINVAL»
-            schermo = SCHERMI[-1] if SCHERMI else None
-            if schermo:
-                schermo.sospendi()
             try:
                 return subprocess.run(list(cmd), cwd=cwd, stdin=tty).returncode, ""
             finally:
                 if tty:
                     tty.close()
-                if schermo:
-                    schermo.riprendi()
         # stdin chiuso: un programma che legge non si prende le risposte della persona né aspetta un tasto
         r = subprocess.run(list(cmd), capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd,
                            timeout=timeout, stdin=subprocess.DEVNULL, **SENZA_FINESTRA)
@@ -357,9 +339,16 @@ def leggi_json(p, base=None):
 
 def scrivi_json(p, dati):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+    tmp = f"{p}.{os.getpid()}.tmp"  # uno per processo: due giri insieme non si mescolano il file
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(dati, f, indent=2, ensure_ascii=False)
-    os.replace(p + ".tmp", p)
+    for n in range(20):
+        try:
+            return os.replace(tmp, p)
+        except PermissionError:  # Windows: un altro lo sta leggendo
+            if n == 19:
+                raise
+            time.sleep(0.05)
 
 
 def stato():
@@ -391,9 +380,41 @@ def ps_testo(s):
 
 
 def salva_stato(**k):
-    s = stato()
-    s.update(k)
-    scrivi_json(STATO, s)
+    """Cambia solo le chiavi date, un processo alla volta. Un file che c'è ma non si legge resta da parte
+    (stato.json.illeggibile): il 17/11 riscriverlo da zero ha perso progetti e profilo di un computer."""
+    os.makedirs(os.path.dirname(STATO), exist_ok=True)
+    blocco, fine, mio = STATO + ".blocco", time.time() + 5, False
+    while not mio and time.time() < fine:
+        try:
+            os.close(os.open(blocco, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            mio = True
+        except OSError:
+            try:
+                if time.time() - os.path.getmtime(blocco) > 10:  # di un processo morto
+                    os.remove(blocco)
+                    continue
+            except OSError:
+                pass
+            time.sleep(0.02)
+    try:
+        s = leggi_json(STATO)
+        for _ in range(5):
+            if isinstance(s, dict) or not os.path.exists(STATO):
+                break
+            time.sleep(0.05)
+            s = leggi_json(STATO)
+        if not isinstance(s, dict):
+            if os.path.exists(STATO):
+                shutil.copy(STATO, STATO + ".illeggibile")
+            s = {}
+        s.update(k)
+        scrivi_json(STATO, s)
+    finally:
+        if mio:
+            try:
+                os.remove(blocco)
+            except OSError:
+                pass
 
 
 def path_aggiornato():
@@ -538,7 +559,9 @@ def impostazioni_utente(marketplace=()):
     prima = json.dumps(s, sort_keys=True)
     s.setdefault("env", {})["CLAUDE_CODE_PLUGIN_PREFER_HTTPS"] = "1"
     # 30/10: con la finestra da 1M il contesto medio era 296k e ogni risposta lo rilegge tutto (74% dei token letti)
-    s.setdefault("autoCompactWindow", TETTO_CONTESTO)
+    if not lavoro():  # computer non tuo: solo ciò senza cui i plugin non arrivano
+        s.setdefault("autoCompactWindow", TETTO_CONTESTO)
+    senza_scritte(s)
     for nome in marketplace:
         m = s.get("extraKnownMarketplaces", {}).get(nome)
         if isinstance(m, dict):
@@ -1023,7 +1046,7 @@ def scrivi_allineamento(d, c, esiti, v):
     impronta = sha7(json.dumps(dati, sort_keys=True).encode())
     prima = stato().get("allineamento", {}).get(d, {})
     if prima.get("impronta") == impronta and time.time() - prima.get("t", 0) < 6 * 3600:
-        return False  # niente scritture ogni 5 minuti: uguale e di meno di 6 ore (vale 24)
+        return False  # niente scritture ogni ora: uguale e di meno di 6 ore (vale 24)
     dati["quando"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     server = t.SERVER
     try:
@@ -1628,7 +1651,7 @@ def misura_token(giorni=7):
 
 
 def token_del_giorno():
-    """misura_token() tenuta un giorno in stato.json: `controlla` gira ogni 5 minuti, la misura legge MB di transcript."""
+    """misura_token() tenuta un giorno in stato.json: `controlla` gira ogni ora, la misura legge MB di transcript."""
     t = stato().get("token", {})
     if time.time() - t.get("t", 0) > 86400:
         t = {"t": time.time(), "m": misura_token()}
@@ -1691,42 +1714,6 @@ def installa_comando(nome=NOME_CLI, alias=False):
         installa_comando(ALIAS, alias=True)  # il nome corto, per chi lo usa spesso
     path_aggiornato()
     return ha(nome)
-
-
-def icona_desktop(nome, png=None):
-    """Un'icona «Pleyades tools» sul desktop che apre il comando nel terminale con un doppio clic (per chi non usa
-    mai il terminale). Mac: .command (con l'immagine del marchio se c'è), Windows: collegamento, Linux: .desktop."""
-    titolo = "Pleyades tools"
-    if WIN:
-        desk = run("powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')")[1].strip()
-        cmd = os.path.join(BIN, nome + ".cmd")
-        lnk = os.path.join(desk, titolo + ".lnk")
-        argomenti = ps_testo(f'/k "{cmd}"')  # fuori dall'f-string: Python < 3.12 non vuole \ nelle espressioni
-        ok = run("powershell", "-NoProfile", "-Command",
-                 f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut({ps_testo(lnk)}); $s.TargetPath='cmd.exe'; "
-                 f"$s.Arguments={argomenti}; $s.WorkingDirectory={ps_testo(CASA)}; $s.Save()")[0] == 0
-        return lnk if ok else None
-    desk = os.path.join(CASA, "Desktop")
-    if not os.path.isdir(desk):
-        return None
-    if MAC:
-        f = os.path.join(desk, titolo + ".command")
-        with open(f, "w", encoding="utf-8") as h:
-            h.write(f'#!/bin/sh\nclear\nexec "{os.path.join(BIN, nome)}"\n')
-        os.chmod(f, 0o755)
-        if png:
-            img = os.path.join(CARTELLA, "icona.png")
-            os.makedirs(CARTELLA, exist_ok=True)
-            with open(img, "wb") as h:
-                h.write(png)
-            run("osascript", "-l", "JavaScript", "-e", "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace."
-                f"setIconForFileOptions($.NSImage.alloc.initWithContentsOfFile({json.dumps(img)}), {json.dumps(f)}, 0)")
-        return f
-    f = os.path.join(desk, "pleyades-tools.desktop")
-    with open(f, "w", encoding="utf-8") as h:
-        h.write(f"[Desktop Entry]\nType=Application\nName={titolo}\nExec={os.path.join(BIN, nome)}\nTerminal=true\n")
-    os.chmod(f, 0o755)
-    return f
 
 
 def scarica_firmato(nome):
@@ -1878,16 +1865,6 @@ def cantieri_aperti():
     return ""
 
 
-def file_marchio():
-    if lavoro():
-        return None
-    for _, d in cartelle_progetti():
-        c = config_progetto(d)
-        if c.get("marchio") and os.path.isfile(os.path.join(d, c["marchio"])):
-            return os.path.join(d, c["marchio"]), c.get("comando") or NOME_CLI
-    return None
-
-
 # ───────────────────────────── terminale (la sola parte che stampa) ─────────────────────────────
 
 def tasto():
@@ -1902,7 +1879,7 @@ def tasto():
         fd = sys.stdin.fileno()
         prima = termios.tcgetattr(fd)
         try:
-            tty.setcbreak(fd)
+            tty.setcbreak(fd, termios.TCSADRAIN)
             b = os.read(fd, 1)
             if b == b"\x1b":
                 b += os.read(fd, 2)
@@ -1914,40 +1891,20 @@ def tasto():
         k = {"\x1b[A": "su", "\x1bOA": "su", "\x1b[B": "giu", "\x1bOB": "giu"}.get(k, k)
     if k == "\x03":
         raise KeyboardInterrupt
-    if k in ("\x7f", "\x08"):
-        return "indietro"
     return "invio" if k in ("\r", "\n") else k
 
 
-SCHERMI = []  # lo schermo intero aperto (uno): run(vivo) lo sospende per i programmi che parlano da sé
-
-
-def taglia(r, w):
-    """Una riga colorata tagliata a w colonne visibili (i codici di colore non contano), mai a capo."""
-    out, n, i = [], 0, 0
-    while i < len(r):
-        m = re.match(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\]8;;[^\x1b]*\x1b\\", r[i:])
-        if m:
-            out.append(m.group(0))
-            i += len(m.group(0))
-            continue
-        if n >= w - 1 and i < len(r) - 1:
-            out.append("…")
-            break
-        out.append(r[i])
-        n += 1
-        i += 1
-    return "".join(out) + ("\x1b[0m" if "\x1b[" in r else "")
-
-
-ACCENTO = "38;5;153"  # un solo colore, l'azzurro stella di Pleyades; il resto testo normale o grigio
+def taglia(t, w):
+    return t if len(t) <= w else t[:w - 1] + "…"
 
 
 class Terminale:
-    GIRO = "✦✧⋆·⋆✧"  # la stella che pulsa
+    """Righe normali: testo, esiti ✓ ✗, una scelta con le frecce (o il numero), una riga di avanzamento."""
+    nome = NOME_CLI
 
     def __init__(self):
         self.colori = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+        self.esiti, self.eof = [], False
         for s in (sys.stdout, sys.stderr):
             try:
                 s.reconfigure(encoding="utf-8")
@@ -1963,465 +1920,156 @@ class Terminale:
                 import ctypes
                 k = ctypes.windll.kernel32
                 h, m = k.GetStdHandle(-11), ctypes.c_uint32()
-                if not (k.GetConsoleMode(h, ctypes.byref(m)) and k.SetConsoleMode(h, m.value | 4)):
-                    self.colori = False
+                self.colori = bool(k.GetConsoleMode(h, ctypes.byref(m)) and k.SetConsoleMode(h, m.value | 4))
             except (OSError, AttributeError):
                 self.colori = False
-        self.esiti = []
-        self.nome = NOME_CLI
-        # a schermo intero come Claude Code: in alto il riquadro fermo, in basso la riga di stato ferma, in mezzo il
-        # contenuto che scorre; si ridisegna da solo quando la finestra cambia misura (owner 28/10: niente pezzi che
-        # si spostano). PLEYADES_SEMPLICE=1 o niente terminale vero = righe normali, come prima.
-        self.pieno = self.colori and sys.stdin.isatty() and sys.stdout.isatty() and not os.environ.get("PLEYADES_SEMPLICE")
-        self.testa, self.corpo, self.piede, self.ultimo = [], [], "", []
-        self.aperto, self.blocco, self.misura = False, threading.RLock(), None
-
-    # ── lo schermo ──
-    def apri(self):
-        if not self.pieno or self.aperto:
-            return
-        self.aperto = True
-        sys.stdout.write("\033[?1049h\033[?25l")
-        SCHERMI.append(self)
-        import atexit
-        atexit.register(self.chiudi)  # qualunque uscita riporta il terminale normale
-        if not WIN:
-            try:
-                import signal
-                signal.signal(signal.SIGWINCH, lambda *_: self.disegna())
-            except (ValueError, OSError, AttributeError):
-                pass
-
-        def guarda():  # anche su Windows (niente SIGWINCH): controlla la misura 5 volte al secondo
-            while self.aperto:
-                if shutil.get_terminal_size((80, 24)) != self.misura:
-                    self.disegna()
-                time.sleep(0.2)
-        threading.Thread(target=guarda, daemon=True).start()
-        self.disegna()
-
-    def chiudi(self):
-        """Torna allo schermo normale e lascia lì il riepilogo, così resta dopo l'uscita."""
-        if not self.aperto:
-            return
-        self.aperto = False
-        if self in SCHERMI:
-            SCHERMI.remove(self)
-        sys.stdout.write("\033[?25h\033[?1049l")
-        resta = self.ultimo or "\n".join(self.corpo).strip("\n").split("\n")  # senza riepilogo (squadra, link…):
-        resta = [r for r in resta if r]  # resta il resoconto intero, se no il comando sembra non dire niente
-        sys.stdout.write("\n".join(resta) + ("\n" if resta else ""))
-        sys.stdout.flush()
-
-    def sospendi(self):
-        """Per un programma che parla da sé con la persona (accesso a Claude, GitHub…): schermo normale."""
-        if self.aperto:
-            sys.stdout.write("\033[?25h\033[?1049l")
-            sys.stdout.flush()
-
-    def riprendi(self):
-        if self.aperto:
-            sys.stdout.write("\033[?1049h\033[?25l")
-            self.misura = None
-            self.disegna()
-
-    def avvolto(self, riga):
-        """Una riga lunga su più righe, rientrate sotto il testo (senza schermo pieno: Claude, script, Windows)."""
-        w = self.largo_testo() + 1
-        pulita = re.sub(r"\x1b\[[0-9;]*m", "", riga)
-        if len(pulita) <= w or any(x in pulita for x in "│╭╰"):
-            return riga
-        testa = re.match(r"\s*(?:[⎿❯?→✓✗·•…⏺✦]\s+|\d+\.\s+)*", pulita).group(0)
-        return "\n".join(textwrap.wrap(pulita, w, initial_indent="", subsequent_indent=" " * len(testa),
-                                        break_long_words=False, break_on_hyphens=False)) or riga
-
-    def out(self, riga=""):
-        if not self.pieno:
-            print("\n".join(self.avvolto(r) for r in riga.split("\n")))
-            return
-        self.apri()
-        with self.blocco:
-            self.corpo += riga.split("\n")
-            del self.corpo[:-500]
-        self.disegna()
-
-    def disegna(self):
-        if not self.aperto:
-            return
-        with self.blocco:
-            self.misura = shutil.get_terminal_size((80, 24))
-            w, h = self.misura.columns, self.misura.lines
-            testa = [taglia(r, w) for r in self.testa] if h >= len(self.testa) + 8 else []
-            piede = [self.c("2", "─" * w), taglia(self.piede or self.c("2", "  ↑↓ scegli · Invio conferma · Ctrl+C esci"), w)]
-            spazio = max(1, h - len(testa) - len(piede))
-            corpo = [taglia(r, w) for r in self.corpo[-spazio:]]
-            corpo += [""] * (spazio - len(corpo))
-            righe = testa + corpo + piede
-            sys.stdout.write("\033[H" + "\r\n".join(r + "\033[K" for r in righe[:h]) + "\033[J")
-            sys.stdout.flush()
-
-    def intestazione(self, t):
-        """Il riquadro d'apertura, come quello di Claude Code: fermo in alto per tutta la sessione."""
-        righe = [self.acc("✦ ") + self.c("1", "Pleyades tools") + self.c("2", f"  {self.nome}"), "  " + t]
-        if self.pieno:
-            self.testa = self.cornice(righe)
-            self.apri()
-            self.disegna()
-        else:
-            self.riquadro(righe + [self.c("2", "  ↑↓ scegli · Invio conferma · Ctrl+C esci (riprende da dove eri)"
-                                          if sys.stdin.isatty() else "  scrivi il numero e premi Invio")])
-
-    def cornice(self, righe):
-        massimo = self.largo_testo() - 3  # mai oltre lo schermo (test_guida a 60 colonne, 30/10)
-        righe = [x for r in righe for x in ([r] if len(re.sub(r"\x1b\[[0-9;]*m", "", r)) <= massimo else
-                 textwrap.wrap(re.sub(r"\x1b\[[0-9;]*m", "", r), massimo, subsequent_indent="  "))]
-        vis = [len(re.sub(r"\x1b\[[0-9;]*m", "", r)) for r in righe]
-        w = self.largo = max(max(vis) + 2, getattr(self, "largo", 0))  # tutti i riquadri larghi uguali
-        return ([self.c("2", "╭" + "─" * w + "╮")] + [self.c("2", "│") + " " + r + " " * (w - n - 1) + self.c("2", "│")
-                for r, n in zip(righe, vis)] + [self.c("2", "╰" + "─" * w + "╯")])
-
-    def riquadro(self, righe):
-        self.out("")
-        for r in self.cornice(righe):
-            self.out(r)
 
     def c(self, codice, t):
         return f"\033[{codice}m{t}\033[0m" if self.colori else t
 
-    def acc(self, t):
-        return self.c(ACCENTO, t)
-
-    def titolo(self, t):
-        self.out("")
-        self.out(self.acc("✦") + " " + self.c("1", t))
-        self.attacco = True
-
-    def passo(self, n, tot, t, spiega=""):
-        """⏺ Passo  n/tot · spiegazione, poi i risultati attaccati sotto con ⎿ (come le azioni di Claude Code)."""
-        self.out("")
-        self.out(self.acc("⏺") + " " + self.c("1", t) + self.c("2", f"  {n}/{tot}" + (f" · {spiega}" if spiega else "")))
-        self.attacco = True
-
-    def rientro(self):
-        r = "  ⎿ " if getattr(self, "attacco", False) else "    "
-        self.attacco = False
-        return self.c("2", r)
-
-    def largo_testo(self):
+    def largo(self):
         return max(40, min(shutil.get_terminal_size((80, 24)).columns - 1, 100))
 
-    def pulisci(self):
-        """Schermo pulito, come Claude Code (solo in un terminale vero)."""
-        if self.pieno:
-            with self.blocco:
-                self.corpo = []
-            self.disegna()
-        elif self.colori and sys.stdout.isatty():
-            sys.stdout.write("\033[2J\033[3J\033[H")
-            sys.stdout.flush()
+    def out(self, prima, t, colore=""):
+        """`prima` + testo a capo dentro la finestra, allineato sotto il testo."""
+        rientro = " " * len(re.sub(r"\x1b\[[0-9;]*m", "", prima))
+        righe = [t] if "\033" in t else textwrap.wrap(t, self.largo() - len(rientro), break_on_hyphens=False,
+                                                       break_long_words=False) or [""]
+        for i, r in enumerate(righe):
+            print((rientro if i else prima) + (self.c(colore, r) if colore else r), flush=True)
+
+    def titolo(self, t):
+        print()
+        self.out("", t, "1")
+
+    intestazione = titolo
+
+    def passo(self, n, tot, t, spiega=""):
+        print()
+        self.out(f"{n}/{tot} ", t + (f" · {spiega}" if spiega else ""), "1")
 
     def info(self, t):
-        if "\033" in t:  # già colorato: niente a capo calcolati sui codici
-            self.out("    " + t)
-            return
-        self.out(textwrap.fill(t, self.largo_testo(), initial_indent="    ", subsequent_indent="    ",
-                               break_on_hyphens=False, break_long_words=False))
+        self.out("  ", t)
 
     def fai(self, t):
-        """Cosa deve fare la persona: in giallo, con il nome esatto di pulsanti e menu."""
+        """Cosa deve fare la persona, con il nome esatto di pulsanti e menu."""
         for r in t.split("\n"):
-            righe = textwrap.wrap(r, self.largo_testo() - 6, break_on_hyphens=False, break_long_words=False) or [""]
-            self.out("    " + self.acc("→") + " " + righe[0])
-            for x in righe[1:]:
-                self.out("      " + x)
+            self.out("  → ", r)
+
+    def link(self, nome, url):
+        print(f"  {nome:<26} {url}")
 
     def esito(self, e):
         self.esiti.append(e)
-        if e.saltato:
-            self.out(self.rientro() + self.c("2", f"✓ {e.nome}" + (f" · {e.nota}" if e.nota else "")))
-        elif e.ok:
-            self.out(self.rientro() + self.c("32", "✓") + f" {e.nome}" + (self.c("2", f" · {e.nota}") if e.nota else ""))
-        else:
-            self.out(self.rientro() + self.c("31", "✗") + f" {e.nome}")
-            if e.cosa:
-                self.fai(e.cosa)
-            tentativi = 0  # mai all'infinito: al massimo 3, e nessuno se non c'è chi risponde (28/10, Windows via Claude)
-            while (e.riprova and sys.stdin.isatty() and not getattr(self, "eof", False) and tentativi < 3
-                   and self.conferma("Fatto?", "Riprova adesso", "Salta per ora")):
-                tentativi += 1
-                try:
-                    e.ok = bool(e.riprova())
-                except Exception as x:  # un errore nel riprovare non ferma la guida
-                    self.fai(f"non ancora: {x}")
-                if e.ok:
-                    self.out("    " + self.c("32", "✓") + f" {e.nome}")
-                    break
-                self.out("    " + self.c("31", "✗") + f" {e.nome} · ancora no")
+        if e.ok or e.saltato:
+            self.out("  " + self.c("32", "✓") + " ", e.nome + (f" · {e.nota}" if e.nota else ""))
+            return e.ok
+        self.out("  " + self.c("31", "✗") + " ", e.nome)
+        if e.cosa:
+            self.fai(e.cosa)
+        for _ in range(3):  # mai all'infinito, e nessuno se non c'è chi risponde (28/10, Windows via Claude)
+            if not (e.riprova and sys.stdin.isatty() and not self.eof
+                    and self.conferma("Fatto?", "Riprova adesso", "Salta per ora")):
+                break
+            try:
+                e.ok = bool(e.riprova())
+            except Exception as x:  # un errore nel riprovare non ferma la guida
+                self.fai(f"non ancora: {x}")
+            print("  " + (self.c("32", "✓") + f" {e.nome}" if e.ok else self.c("31", "✗") + f" {e.nome} · ancora no"))
+            if e.ok:
+                break
         return e.ok
 
-    def link(self, nome, url):
-        self.out("    " + self.c("2", f"{nome:<26}") + " " + (self.c("4", url) if url.startswith("http") else url))
-
     def chiedi(self, domanda, base=""):
-        if self.pieno:
-            return self._scrivi(domanda, base)
+        print()
+        self.out("? ", domanda + (f" [{base}]" if base else ""))
         try:
-            r = input("\n" + self.avvolto("  " + self.acc("?") + " " + self.c("1", domanda)
-                                           + self.c("2", f" [{base}]" if base else "")) + "\n  " + self.acc("❯") + " ").strip()
+            return input("> " if sys.stdin.isatty() else "").strip() or base
         except EOFError:  # nessuno risponde (lanciato da Claude o da uno script): si va avanti con la scelta base
-            self.eof, r = True, ""
-        return r or base
+            self.eof = True
+            return base
 
     def scegli(self, domanda, opzioni):
-        """opzioni = [testo]; la prima è la consigliata. Torna l'indice. Frecce ↑↓ e Invio, come in Claude Code
-        (o il numero); senza un terminale vero: scrivi il numero."""
-        self.out("")
-        self.out("  " + self.acc("?") + " " + self.c("1", domanda))
+        """opzioni = [testo]; la prima è la consigliata. Torna l'indice. Frecce ↑↓ e Invio, o il numero."""
         if self.colori and sys.stdin.isatty():
+            print()
+            self.out("? ", domanda)
             try:
                 return self._menu(opzioni)
             except (OSError, ImportError):
                 pass  # niente tasti singoli (es. console strana): si ripiega sul numero
+        else:
+            print()
+            self.out("? ", domanda)
         for i, o in enumerate(opzioni, 1):
-            self.out(f"    {i}. {o}" + (self.c("2", "  (consigliata)") if i == 1 else ""))
+            self.out(f"  {i}. ", o + ("  (consigliata)" if i == 1 else ""))
         while True:
             r = self.chiedi("Scrivi il numero e premi Invio:", "1")
             if r.isdigit() and 1 <= int(r) <= len(opzioni):
                 return int(r) - 1
 
     def _menu(self, opzioni):
-        def riga(i, o):
-            w = self.largo_testo() - 8
-            o = o if len(o) <= w else o[:w - 1] + "…"  # una riga per scelta, anche su uno schermo stretto
-            nota = self.c("2", "  (consigliata)") if i == 0 and len(o) + 15 <= w else ""
-            return (self.acc(f"  ❯ {i + 1}. {o}") if i == sel else f"    {i + 1}. {o}") + nota
-        sel, n = 0, len(opzioni)
-        if self.pieno:  # le scelte restano ferme al loro posto; dopo, una riga sola con la risposta
-            with self.blocco:
-                inizio = len(self.corpo)
-                self.corpo += [riga(i, o) for i, o in enumerate(opzioni)]
-            self.piede = self.c("2", "  ↑↓ per scegliere · Invio per confermare · Ctrl+C esci")
-            self.disegna()
-            try:
-                while True:
-                    k = tasto()
-                    if k == "invio":
-                        break
-                    sel = ((sel - 1) % n if k == "su" else (sel + 1) % n if k == "giu" else
-                           int(k) - 1 if k.isdigit() and 1 <= int(k) <= n else sel)
-                    with self.blocco:
-                        self.corpo[inizio:inizio + n] = [riga(i, o) for i, o in enumerate(opzioni)]
-                    self.disegna()
-            finally:
-                self.piede = ""
-            with self.blocco:
-                self.corpo[inizio:] = ["    " + self.acc("❯ ") + opzioni[sel]]
-            self.disegna()
-            return sel
-        sys.stdout.write("\033[?25l")  # cursore nascosto mentre si sceglie
-        try:
-            for i, o in enumerate(opzioni):
-                print(riga(i, o))
-            print(self.c("2", "    ↑↓ per scegliere · Invio per confermare"))
-            while True:
-                k = tasto()
-                if k == "su":
-                    sel = (sel - 1) % n
-                elif k == "giu":
-                    sel = (sel + 1) % n
-                elif k.isdigit() and 1 <= int(k) <= n:
-                    sel = int(k) - 1
-                elif k == "invio":
-                    return sel
-                else:
-                    continue
-                sys.stdout.write(f"\033[{n + 1}F")  # torna su e riscrive le opzioni
-                for i, o in enumerate(opzioni):
-                    sys.stdout.write("\033[2K" + riga(i, o) + "\n")
-                sys.stdout.write("\n")
-                sys.stdout.flush()
-        finally:
-            sys.stdout.write("\033[?25h")
-            sys.stdout.flush()
-
-    def _scrivi(self, domanda, base):
-        """Una risposta scritta, a schermo intero: si scrive nella riga di stato in basso, ferma."""
-        self.out("")
-        self.out("  " + self.acc("?") + " " + self.c("1", domanda) + self.c("2", f" [{base}]" if base else ""))
-        testo = ""
-        sys.stdout.write("\033[?25h")
-        try:
-            while True:
-                self.piede = "  " + self.acc("❯ ") + testo
-                self.disegna()
-                k = tasto()
-                if k == "invio":
-                    break
-                if k == "indietro":
-                    testo = testo[:-1]
-                elif len(k) == 1 and k.isprintable():
-                    testo += k
-        finally:
-            self.piede = ""
-            sys.stdout.write("\033[?25l")
-        self.out("    " + self.acc("❯ ") + (testo.strip() or self.c("2", base or "—")))
-        return testo.strip() or base
+        sel, n, w = 0, len(opzioni), self.largo() - 7
+        su = ""
+        while True:
+            print(su + "\n".join("\033[2K" + self.c("7" if i == sel else "0", f"  {i + 1}. {taglia(o, w)}")
+                                 for i, o in enumerate(opzioni)), flush=True)
+            su = f"\033[{n}F"  # torna su e riscrive le opzioni
+            k = tasto()
+            if k == "invio":
+                return sel
+            if k in ("su", "giu"):
+                sel = (sel + (1 if k == "giu" else -1)) % n
+            elif k.isdigit() and 1 <= int(k) <= n:
+                sel = int(k) - 1
 
     def conferma(self, domanda, si="Sì", no="No"):
-        """Sì/no con le frecce; la prima (sì) è la consigliata."""
         return self.scegli(domanda, [si, no]) == 0
 
     def attesa(self, testo):
-        return _Attesa(self, testo)
+        return Attesa(self, testo)
 
     def riepilogo(self, minuti):
         ok, tot, manca, proposti = conta_esiti(self.esiti)
-        tutto = not manca
-        righe = [(self.c("32", "✓ ") if tutto else self.acc("✦ ")) + self.c("1", f"{ok}/{tot} a posto")
-                 + self.c("2", f" · {minuti} min")]
-        righe += ["  " + self.c("31", "✗") + f" {x}" for x in manca]
+        self.titolo(f"{ok}/{tot} a posto · {minuti} min")
+        for x in manca:
+            self.out("  - ", x)
         if proposti:  # facoltativi: proposti, mai rossi
-            righe.append(self.c("2", "  ○ puoi aggiungere: " + ", ".join(proposti)))
-        if not tutto:
-            righe.append(self.c("2", f"  rilancia `{self.nome}`: salta ciò che è già fatto"))
-        self.riquadro(righe)
-        self.ultimo = self.cornice(righe)  # resta sullo schermo normale dopo l'uscita
+            self.info("puoi aggiungere: " + ", ".join(proposti))
+        if manca:
+            self.info(f"rilancia `{NOME_CLI}`: salta ciò che è già fatto")
 
 
-class _Attesa:
-    """La riga di stato live mentre un passo lungo lavora (solo in un terminale vero): rotellina, testo, barra con
-    percentuale quando si sa quanto manca, l'ultima riga del programma che lavora e il tempo passato.
-        with ui.attesa("scarico") as a:  a.avanza(0.4, "12/30 file")"""
+class Attesa:
+    """Una riga mentre un passo lungo lavora: testo, percentuale se si sa, secondi passati.
+        with ui.attesa("scarico") as a:  a.avanza(0.4)"""
     def __init__(self, ui, testo):
         self.ui, self.testo, self.fine = ui, testo, threading.Event()
-        self.frazione, self.dettaglio, self.inizio = None, "", time.time()
+        self.frazione, self.inizio = None, time.time()
 
     def avanza(self, frazione=None, dettaglio=None):
         if frazione is not None:
             self.frazione = max(0.0, min(1.0, frazione))
-        if dettaglio is not None:
-            self.dettaglio = " ".join(str(dettaglio).split())
 
-    def luccica(self, testo):
-        """Una luce che scorre sul testo, come quando Claude Code pensa."""
-        if not self.ui.colori:
-            return testo
-        self.k = getattr(self, "k", -1) + 1
-        pos = self.k % (len(testo) + 12) - 3
-        return "".join(self.ui.c("1", x) if abs(i - pos) <= 1 else self.ui.c("2", x) if abs(i - pos) > 4 else x
-                       for i, x in enumerate(testo))
-
-    def riga(self, giro):
-        """Sempre dentro la larghezza della finestra (una riga che va a capo sporca lo schermo a ogni giro): si
-        accorcia prima il dettaglio, poi la barra, poi il testo."""
-        ui, sec = self.ui, int(time.time() - self.inizio)
-        tempo = f"{sec // 60}:{sec % 60:02d}" if sec >= 60 else f"{sec} s"
-        if self.frazione is not None and 0.03 < self.frazione < 1 and sec >= 5:  # quanto manca, dal ritmo finora
-            resta = int(sec * (1 - self.frazione) / self.frazione)
-            tempo += f" · ~{resta // 60} min" if resta >= 90 else f" · ~{resta} s"
-        w = shutil.get_terminal_size((80, 24)).columns - 1
-        lb = 20 if self.frazione is not None else 0
-        testo = self.testo
-        libero = w - 6 - len(testo) - (lb + 7 if lb else 0) - len(tempo) - 2
-        if libero < 0 and lb:
-            lb = max(6, lb + libero)
-            libero = w - 6 - len(testo) - lb - 7 - len(tempo) - 2
-        if libero < 0:
-            testo = testo[:max(8, len(testo) + libero - 1)] + "…"
-            libero = 0
-        dett = self.dettaglio if len(self.dettaglio) + 2 <= libero else ""
-        barra = ""
-        if lb:
-            n = round(self.frazione * lb)
-            barra = "  " + ui.acc("━" * n) + ui.c("2", "─" * (lb - n)) + f" {round(self.frazione * 100):3d}%"
-        return ("\r    " + ui.acc(giro) + " " + self.luccica(testo) + barra
-                + ui.c("2", ("  " + dett if dett else "") + f"  {tempo}") + "\033[K")
+    def gira(self):
+        while not self.fine.wait(1):
+            coda = (f" {self.frazione:.0%}" if self.frazione is not None else "") + f" {time.time() - self.inizio:.0f} s"
+            print("\r  " + taglia(self.testo, self.ui.largo() - 14) + coda + "\033[K", end="", flush=True)
 
     def __enter__(self):
         LIVE.append(self)
-        if self.ui.pieno:
-            self.ui.apri()
-
-            def gira():
-                i = 0
-                while not self.fine.wait(0.12):
-                    self.ui.piede = self.riga(self.ui.GIRO[i % len(self.ui.GIRO)]).lstrip("\r").replace("\033[K", "")
-                    self.ui.disegna()
-                    i += 1
-            self.t = threading.Thread(target=gira, daemon=True)
+        print(f"  {self.testo}…", end="" if self.ui.colori else "\n", flush=True)
+        self.t = threading.Thread(target=self.gira, daemon=True)
+        if self.ui.colori:
             self.t.start()
-        elif self.ui.colori:
-            def gira():
-                i = 0
-                while not self.fine.wait(0.12):
-                    sys.stdout.write(self.riga(self.ui.GIRO[i % len(self.ui.GIRO)]))
-                    sys.stdout.flush()
-                    i += 1
-            self.t = threading.Thread(target=gira, daemon=True)
-            self.t.start()
-        else:
-            print("    … " + self.testo)
         return self
 
     def __exit__(self, *a):
         self.fine.set()
-        if self in LIVE:
-            LIVE.remove(self)
-        if self.ui.pieno:
+        LIVE.remove(self)
+        if self.ui.colori:
             self.t.join()
-            self.ui.piede = ""
-            self.ui.disegna()
-        elif self.ui.colori:
-            self.t.join()
-            sys.stdout.write("\r\033[K")
-
-
-class Marchio(Terminale):
-    """Lo stesso Terminale (stessa disposizione) con i colori e l'intestazione del marchio del progetto (`marchio.py`)."""
-    TEMA = {"1": ("stella", True), "2": ("fioco", False), "32": ("ok", False), "31": ("errore", False),
-            "33": ("avviso", False), ACCENTO: ("brillio", False)}
-
-    def __init__(self, m, nome):
-        super().__init__()
-        self.m, self.nome = m, nome
-
-    def c(self, codice, t):
-        if not self.colori:
-            return t
-        if codice in self.TEMA:
-            colore, forte = self.TEMA[codice]
-            return self.m.c(t, colore, forte=forte)
-        return super().c(codice, t)
-
-    def intestazione(self, t):
-        if not self.pieno:
-            return self.m.intestazione(t)
-        alto = shutil.get_terminal_size((80, 24)).lines
-        if alto >= 32 and hasattr(self.m, "_intestazione"):  # il cielo grande, fermo, se la finestra è alta
-            self.testa = self.m._intestazione(t)
-            self.apri()
-            self.disegna()
-        else:
-            super().intestazione(t)
-
-    def titolo(self, t):
-        self.out("")
-        self.out(self.m.c("✦ " + t, "brillio", forte=True) if self.colori else "✦ " + t)
-
-
-def interfaccia():
-    """Il Terminale semplice, o quello col marchio del progetto se ce n'è uno (mai sul computer di lavoro)."""
-    f = file_marchio()
-    if f:
-        sys.dont_write_bytecode = True
-        try:
-            spec = importlib.util.spec_from_file_location("marchio", f[0])
-            m = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(m)
-            return Marchio(m, f[1])
-        except Exception:
-            pass
-    return Terminale()
+            print("\r\033[K", end="", flush=True)
 
 
 # ───────────────────────────── i passi della guida ─────────────────────────────
@@ -2810,7 +2458,6 @@ def prepara(ui, d, c, etichetta, cred=None, studio=False, passi=True):
 
 def guida(ui, richiesti, solo_progetti=False):
     inizio = time.time()
-    ui.pulisci()
     ui.intestazione("la guida da zero a pronto")
     ui.info("Faccio io quello che posso; quando serve te, te lo dico con →.")
     if solo_progetti and lavoro():
@@ -2850,10 +2497,6 @@ def guida(ui, richiesti, solo_progetti=False):
         for d, c, x in app_progetti(base=True):
             ui.esito(Esito(f"app {x['nome']}", True, saltato=True, nota="casa di prova: niente download")
                      if casa_di_prova() else installa_app(d, c, x))
-    if pronti and type(ui) is Terminale and file_marchio():  # il progetto ha un marchio: da qui in poi il suo aspetto
-        nuova = interfaccia()
-        if isinstance(nuova, Marchio):  # stesso schermo, stessi esiti: cambia solo l'aspetto
-            ui.__class__, ui.m, ui.nome = Marchio, nuova.m, nuova.nome
     for _, r in pronti:
         for x in r[1].get("dopo", []):
             ui.fai(x)
@@ -2861,7 +2504,7 @@ def guida(ui, richiesti, solo_progetti=False):
         ok, cosa = pianifica()
         # A126: detto chiaro cosa gira sul PC e come fermarlo
         ui.esito(Esito("aggiornamento automatico pianificato", ok, f"{cosa} → `{NOME_CLI} pianifica`",
-                       nota=f"{cosa}: all'accesso e ogni 5 minuti aggiorna plugin e progetti; "
+                       nota=f"{cosa}: all'accesso e ogni ora aggiorna plugin e progetti; "
                             f"per fermarla `{NOME_CLI} pianifica --togli`"))
     minuti = round((time.time() - inizio) / 60, 1)
     ui.riepilogo(minuti)
@@ -2995,7 +2638,6 @@ def controlla(ui):
         nota = (f"riassunto in {scritti} stanze" if scritti else "riassunto invariato, già nella stanza" if uguali else
                 "nessuna stanza: `pleyades-cli entra PROPRIETARIO/REPO` o lancialo dalla cartella del progetto")
         ui.info(nota)
-        ui.ultimo = ui.ultimo + [ui.c("2", "  " + nota)] if getattr(ui, "ultimo", None) else []  # resta dopo l'uscita
     return 0 if all(e.ok or e.saltato for e in ui.esiti) else 1
 
 
@@ -3072,7 +2714,7 @@ def squadra(ui):
         senza += [f"{n} in {c['nome']}" for n in mai]  # sennò l'avviso non dice in quale stanza
         if mai:
             ui.info("nella stanza, senza controllo: " + ", ".join(mai) + " (`pleyades-cli controlla --talk`)")
-    if not filtro:  # l'hook d'avvio di regole lo dice al Claude di ognuno (allineamento = priorità assoluta)
+    if not filtro:  # il menu dice quanti sono indietro
         salva_stato(squadra={"t": time.time(), "indietro": sorted(set(indietro)), "senza": sorted(set(senza))})
     return 0 if all(e.ok or e.saltato for e in ui.esiti) else 1
 
@@ -3171,14 +2813,13 @@ def teste_remote():
 
 def auto(ui):
     """Hook d'avvio e attività pianificata (in background): tutti gli strumenti all'ultima versione prima di lavorare,
-    poi il controllo nella stanza se è cambiato; l'esito resta in stato.json e l'hook lo dice a Claude al prossimo
-    avvio. L'attività gira ogni 5 minuti: senza commit nuovi da nessuna parte esce dopo pochi `ls-remote`."""
+    poi il controllo nella stanza se è cambiato; l'esito resta in stato.json (`diagnosi`). L'attività gira ogni ora: senza commit nuovi da nessuna parte esce dopo pochi `ls-remote`."""
     ultimo = stato().get("auto", {})
     fa = time.time() - ultimo.get("t", 0)
     if "--leggero" in sys.argv and fa < 6 * 3600:
         t = teste_remote()
         if "?" not in t and t == ultimo.get("teste") and (ultimo.get("esito") == "ok" or fa < 1800):
-            return 0  # niente di nuovo pubblicato (owner 28/10: allineamento in pochi minuti); un ✗ si riprova ogni 30'
+            return 0  # niente di nuovo pubblicato (owner 28/10: allineamento in pochi minuti); un ✗ si riprova al giro dopo
     if "--leggero" not in sys.argv and time.time() - ultimo.get("t", 0) < (60 if "--subito" in sys.argv else 1800):
         return 0  # più sessioni aperte di seguito: una volta ogni mezz'ora basta; --subito = un push nella stanza
     blocco = os.path.join(CARTELLA, "auto.lock")  # attività + avvio di Claude insieme: i due `claude plugin` si pestano
@@ -3218,7 +2859,7 @@ def giro_auto(ui):
     return 0
 
 
-PIANO_WIN = 2  # versione dell'attività di Windows: cambiata qui → ogni PC la ricrea al primo `auto`
+PIANO_WIN = 3  # versione dell'attività di Windows: cambiata qui → ogni PC la ricrea al primo `auto`
 
 
 def xml_attivita(comando, argomenti):
@@ -3232,11 +2873,11 @@ def xml_attivita(comando, argomenti):
     utente = escape(sid if sid.startswith("S-1-") else os.environ.get("USERNAME", ""))
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Pleyades tools: pleyades-cli auto ogni 5 minuti (v{PIANO_WIN})</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Pleyades tools: pleyades-cli auto ogni ora (v{PIANO_WIN})</Description></RegistrationInfo>
   <Triggers>
     <LogonTrigger><Enabled>true</Enabled><UserId>{utente}</UserId><Delay>PT1M</Delay></LogonTrigger>
     <TimeTrigger><StartBoundary>2026-01-01T00:00:00</StartBoundary><Enabled>true</Enabled>
-      <Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>
+      <Repetition><Interval>PT1H</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>
   </Triggers>
   <Principals><Principal id="Author"><UserId>{utente}</UserId><LogonType>InteractiveToken</LogonType>
     <RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
@@ -3257,7 +2898,7 @@ def xml_attivita(comando, argomenti):
 
 def pianifica(togli=False, rimetti=False):
     """L'allineamento anche a Claude chiuso (owner 28/10: imposto, non affidato a chi riapre Claude): un'attività del
-    sistema lancia `auto` all'accesso e ogni 5 minuti. Si rimette da sola a ogni `auto`, tranne dopo `--togli` (owner
+    sistema lancia `auto` all'accesso e ogni ora. Si rimette da sola a ogni `auto`, tranne dopo `--togli` (owner
     02/11): solo `pleyades-cli pianifica` (`rimetti`) la riattiva. Torna (ok, cosa)."""
     if togli or rimetti:
         salva_stato(pianifica_tolta=togli)
@@ -3277,7 +2918,7 @@ def pianifica(togli=False, rimetti=False):
         # schtasks mostra col programma senza virgolette
         if (stato().get("pianifica_win") == PIANO_WIN
                 and f"{prog} {arg}" in run("schtasks", "/Query", "/TN", "Pleyades tools", "/V", "/FO", "LIST")[1]):
-            return True, "attiva (Utilità di pianificazione, ogni 5 minuti)"
+            return True, "attiva (Utilità di pianificazione, ogni ora)"
         xml = os.path.join(CARTELLA, "pianifica.xml")
         os.makedirs(CARTELLA, exist_ok=True)
         with open(xml, "w", encoding="utf-16") as f:
@@ -3286,18 +2927,18 @@ def pianifica(togli=False, rimetti=False):
         os.remove(xml)
         if c == 0:
             salva_stato(pianifica_win=PIANO_WIN)
-        return c == 0, "attivata (Utilità di pianificazione, ogni 5 minuti)" if c == 0 else out[:200]
+        return c == 0, "attivata (Utilità di pianificazione, ogni ora)" if c == 0 else out[:200]
     if MAC:
         p = os.path.join(CASA, "Library", "LaunchAgents", PIANO + ".plist")
         dominio = f"gui/{os.getuid()}"
         dati = plistlib.dumps({
             "Label": PIANO, "ProgramArguments": [sys.executable, crew, "auto", "--leggero"], "RunAtLoad": True,
-            "StartInterval": 300, "ProcessType": "Background", "StandardOutPath": LOG_PIANO,
+            "StartInterval": 3600, "ProcessType": "Background", "StandardOutPath": LOG_PIANO,
             "StandardErrorPath": LOG_PIANO, "EnvironmentVariables": {
                 "PATH": f"{BIN}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "NO_COLOR": "1"}})
         uguale = os.path.isfile(p) and open(p, "rb").read() == dati
         if uguale and not togli and run("launchctl", "print", f"{dominio}/{PIANO}")[0] == 0:
-            return True, "attiva (launchd, ogni 5 minuti)"
+            return True, "attiva (launchd, ogni ora)"
         run("launchctl", "bootout", f"{dominio}/{PIANO}")
         if togli:
             if os.path.isfile(p):
@@ -3307,18 +2948,18 @@ def pianifica(togli=False, rimetti=False):
         with open(p, "wb") as f:
             f.write(dati)
         c, out = run("launchctl", "bootstrap", dominio, p)
-        return c == 0, "attivata (launchd, ogni 5 minuti)" if c == 0 else \
+        return c == 0, "attivata (launchd, ogni ora)" if c == 0 else \
             (out.strip()[:200] or f"launchd non l'ha accettata (codice {c}): riprova dopo un riavvio del Mac")
     if not ha("crontab"):
         return False, f"manca crontab: fai partire `{NOME_CLI} auto` all'accesso"
     attuale = run("crontab", "-l")[1]
-    riga = f'*/5 * * * * NO_COLOR=1 "{sys.executable}" "{crew}" auto --leggero >"{LOG_PIANO}" 2>&1'
+    riga = f'0 * * * * NO_COLOR=1 "{sys.executable}" "{crew}" auto --leggero >"{LOG_PIANO}" 2>&1'
     if not togli and riga in attuale:
-        return True, "attiva (cron, ogni 5 minuti)"
+        return True, "attiva (cron, ogni ora)"
     resto = [r for r in attuale.splitlines() if r.strip() and f'"{crew}" auto' not in r and not r.startswith("no crontab")]
     r = subprocess.run(["crontab", "-"], input="\n".join(resto + ([] if togli else [riga])) + "\n", text=True,
                        capture_output=True)
-    return r.returncode == 0, ("tolta" if togli else "attivata (cron, ogni 5 minuti)") if r.returncode == 0 else r.stderr[:200]
+    return r.returncode == 0, ("tolta" if togli else "attivata (cron, ogni ora)") if r.returncode == 0 else r.stderr[:200]
 
 
 def diagnosi(ui):
@@ -3395,12 +3036,9 @@ def diagnosi(ui):
 
 
 def menu(ui):
-    ui.pulisci()
     voci = [("Controlla che sia tutto a posto", controlla), ("Aggiorna pleyades-cli, plugin e progetti", aggiorna),
             ("Il mio kit: skill, cosa leggere, a chi chiedere", mio_kit),
             ("I miei progetti", progetti), ("Entra in un nuovo progetto", None), ("I link", link),
-            ("Look Pleyades: terminale nero con l'intro, Claude dello stesso colore", voce_tema),
-            ("Il tuo aspetto: nome, titolo, frase, colori e forme 3D", voce_aspetto),
             ("Aggiungi le cose su richiesta: GitHub, Talk, Nextcloud, skill del ruolo", lambda u: completa(u, [])),
             ("Rifai la guida da capo", lambda u: guida(u, []))]
     ui.intestazione("cosa c'è e cosa manca")
@@ -3424,788 +3062,15 @@ def menu(ui):
         if not sys.stdin.isatty():
             return codice
         ui.chiedi(ui.c("2", "Invio per tornare al menu"))
-        ui.pulisci()
         ui.intestazione("cosa c'è e cosa manca")
 
 
-# --- Intro e profilo del Terminale (tema «Pleiad Fire Red») -------------------------------------------------------
-# Le Pleiadi vere: (nome, ascensione retta in minuti, declinazione in gradi, magnitudine)
-PLEIADI = [("Alcyone", 227.48, 24.100, 2.9), ("Atlas", 229.15, 24.050, 3.6), ("Electra", 224.87, 24.100, 3.7),
-           ("Maia", 225.82, 24.367, 3.9), ("Merope", 226.32, 23.950, 4.2), ("Taygeta", 225.20, 24.467, 4.3),
-           ("Celaeno", 224.80, 24.283, 5.4)]
-# lettere 3×5: 15 cifre per riga, da sinistra a destra e dall'alto in basso
-FONT_PIXEL = {"A": "010101111101101", "B": "110101110101110", "C": "011100100100011", "D": "110101101101110",
-              "E": "111100110100111", "F": "111100110100100", "G": "011100101101011", "H": "101101111101101",
-              "I": "111010010010111", "J": "001001001101010", "K": "101101110101101", "L": "100100100100111",
-              "M": "101111111101101", "N": "110101101101101", "O": "010101101101010", "P": "111101111100100",
-              "Q": "010101101110011", "R": "110101110101101", "S": "011100010001110", "T": "111010010010010",
-              "U": "101101101101111", "V": "101101101101010", "W": "101101111111101", "X": "101101010101101",
-              "Y": "101101010010010", "Z": "111001010100111", "0": "111101101101111", "1": "010110010010111",
-              "2": "110001010100111", "3": "110001010001110", "4": "101101111001001", "5": "111100110001110",
-              "6": "011100111101111", "7": "111001010010010", "8": "111101111101111", "9": "111101111001110",
-              "-": "000000111000000", ".": "000000000000010", "!": "010010010000010", "&": "010101010101011",
-              "'": "010010000000000", " ": "000000000000000"}
-ACCENTI = str.maketrans("ÀÁÈÉÌÍÒÓÙÚ", "AAEEIIOOUU")
-# colori dell'intro (base, chiaro, luce): il primo è il rosso del tema «Pleiad Fire Red», il secondo il blu dello studio
-TINTE = {"rosso": ("#e8253f", "#ff8a96", "#fff4f0"), "blu": ("#4a6cf7", "#a9c4ff", "#f0f4ff"),
-         "viola": ("#8a5cf0", "#c9b8ff", "#f6f0ff"), "verde": ("#1fae6a", "#8af0bf", "#effff6"),
-         "oro": ("#e09a1a", "#ffd98a", "#fffaf0"), "ciano": ("#16a9c2", "#94eef8", "#f0feff")}
-FORME_3D = ("stella", "sfera", "ciambella", "cubo", "cono", "ottaedro", "cuore", "cilindro", "merkaba")
-ASPETTO_BASE = {"titolo": "PLEIADI STUDIO", "frase": "Sette stelle, una rotta", "nome": "", "tinta": "rosso",
-                "colori": None, "forme": ["stella", "sfera"], "salvaschermo": 5}
-
-
-def aspetto():
-    """L'aspetto della persona (stato.json di questo computer): titolo in pixel, frase, nome, colori, forme 3D.
-    Ogni campo mancante o sbagliato torna a quello dello studio."""
-    a = {**ASPETTO_BASE, **(stato().get("aspetto") or {})}
-    esa = re.compile(r"^#[0-9a-fA-F]{6}$")
-    c = a.get("colori")
-    if not (isinstance(c, list) and len(c) == 3 and all(isinstance(x, str) and esa.match(x) for x in c)):
-        c = list(TINTE.get(a.get("tinta"), TINTE["rosso"]))
-    a["colori"] = [tuple(int(x[i:i + 2], 16) for i in (1, 3, 5)) for x in c]
-    forme = [x for x in (a.get("forme") or []) if x in FORME_3D][:2]
-    a["forme"] = (forme + ASPETTO_BASE["forme"])[:2] if len(forme) < 2 else forme
-    a["titolo"] = "".join(ch for ch in str(a.get("titolo") or "").upper().translate(ACCENTI) if ch in FONT_PIXEL)[:24].strip()
-    a["titolo"] = a["titolo"] or ASPETTO_BASE["titolo"]
-    a["frase"], a["nome"] = str(a.get("frase") or "")[:80], str(a.get("nome") or "")[:30]
-    a["salvaschermo"] = a["salvaschermo"] if a.get("salvaschermo") in (0, 2, 5, 10, 20) else ASPETTO_BASE["salvaschermo"]
-    return a
-
-
-def distanza_forma(nome, x, y, z):
-    """Distanza (con segno) dalla superficie di una forma grande circa 1, y in alto: negativa dentro."""
-    import math
-    if nome == "sfera":
-        return math.sqrt(x * x + y * y + z * z) - 0.8
-    if nome == "ciambella":
-        return math.hypot(math.hypot(x, z) - 0.56, y) - 0.26
-    if nome == "cubo":
-        dx, dy, dz = abs(x) - 0.5, abs(y) - 0.5, abs(z) - 0.5
-        return math.sqrt(max(dx, 0) ** 2 + max(dy, 0) ** 2 + max(dz, 0) ** 2) + min(max(dx, dy, dz), 0) - 0.08
-    if nome == "ottaedro":
-        return (abs(x) + abs(y) + abs(z) - 0.95) * 0.577
-    if nome == "cilindro":
-        dx, dy = math.hypot(x, z) - 0.55, abs(y) - 0.5
-        return min(max(dx, dy), 0) + math.hypot(max(dx, 0), max(dy, 0)) - 0.04
-    if nome == "cono":  # punta in alto
-        y -= 0.55
-        qx, qy = 1.15 * 0.62, -1.15
-        wx, wy = math.hypot(x, z), y
-        k = max(0.0, min(1.0, (wx * qx + wy * qy) / (qx * qx + qy * qy)))
-        ax, ay = wx - qx * k, wy - qy * k
-        k2 = max(0.0, min(1.0, wx / qx))
-        bx, by = wx - qx * k2, wy - qy
-        s = max(-(wx * qy - wy * qx), -(wy - qy))
-        return math.sqrt(min(ax * ax + ay * ay, bx * bx + by * by)) * (1 if s > 0 else -1)
-    if nome == "merkaba":  # due tetraedri incrociati
-        t1 = (max(abs(x + y) - z, abs(x - y) + z) - 0.62) / 3 ** 0.5
-        t2 = (max(abs(x + y) + z, abs(x - y) - z) - 0.62) / 3 ** 0.5
-        return min(t1, t2)
-    def estrudi(d, h):
-        wx, wy = d, abs(z) - h
-        return min(max(wx, wy), 0) + math.hypot(max(wx, 0), max(wy, 0))
-    if nome == "cuore":
-        px, py = abs(x) * 1.05, (y + 0.55) * 1.05
-        if px + py > 1:
-            d = math.hypot(px - 0.25, py - 0.75) - 2 ** 0.5 / 4
-        else:
-            m = 0.5 * max(px + py, 0)
-            d = math.sqrt(min(px * px + (py - 1) ** 2, (px - m) ** 2 + (py - m) ** 2)) * (1 if px > py else -1)
-        return estrudi(d, 0.1) - 0.2
-    # stella a cinque punte, spessa (stella di iq: le punte per riflessione)
-    k1x, k1y, k2x = 0.809016994375, -0.587785252292, -0.809016994375
-    px, py, rr, rf = abs(x), y, 0.95, 0.45
-    d = max(k1x * px + k1y * py, 0); px, py = px - 2 * d * k1x, py - 2 * d * k1y
-    d = max(k2x * px + k1y * py, 0); px, py = px - 2 * d * k2x, py - 2 * d * k1y
-    px, py = abs(px), py - rr
-    bax, bay = rf * -k1y, rf * k1x - 1
-    h = max(0.0, min(rr, (px * bax + py * bay) / (bax * bax + bay * bay)))
-    d = math.hypot(px - bax * h, py - bay * h) * (1 if py * bax - px * bay > 0 else -1)
-    return estrudi(d, 0.16) - 0.06
-
-
-NUVOLE = {}
-
-
-def nuvola(nome, n):
-    """La superficie di una forma come n punti con la normale: lo stesso punto i, in ogni forma, sta nella stessa
-    direzione dal centro (spirale di Fibonacci), così una forma si deforma nell'altra spostando ogni punto."""
-    import math
-    if (nome, n) in NUVOLE:
-        return NUVOLE[(nome, n)]
-    f = lambda x, y, z: distanza_forma(nome, x, y, z)
-    pts, oro = [], math.pi * (3 - 5 ** 0.5)
-    for i in range(n):
-        uy = 1 - 2 * (i + 0.5) / n
-        ur = math.sqrt(max(0.0, 1 - uy * uy))
-        ux, uz = math.cos(i * oro) * ur, math.sin(i * oro) * ur
-        if nome == "ciambella":  # ha il buco: la direzione dà i due angoli dell'anello
-            th, ph = math.atan2(uz, ux), math.asin(max(-1.0, min(1.0, uy))) * 2
-            rr = 0.56 + 0.26 * math.cos(ph)
-            pts.append((rr * math.cos(th), 0.26 * math.sin(ph), rr * math.sin(th),
-                        math.cos(ph) * math.cos(th), math.sin(ph), math.cos(ph) * math.sin(th)))
-            continue
-        lo, hi = 0.0, 1.8  # dal centro (dentro) verso fuori: dove la distanza cambia segno
-        for _ in range(22):
-            mid = (lo + hi) / 2
-            if f(ux * mid, uy * mid, uz * mid) < 0:
-                lo = mid
-            else:
-                hi = mid
-        x, y, z = ux * lo, uy * lo, uz * lo
-        e = 0.003
-        gx = f(x + e, y, z) - f(x - e, y, z)
-        gy = f(x, y + e, z) - f(x, y - e, z)
-        gz = f(x, y, z + e) - f(x, y, z - e)
-        m = math.sqrt(gx * gx + gy * gy + gz * gz) or 1
-        pts.append((x, y, z, gx / m, gy / m, gz / m))
-    NUVOLE[(nome, n)] = pts
-    return pts
-
-
-def intro(durata=3.2, resta=False, domanda=True, sfuma=False, salvaschermo=False):
-    """`pleyades-cli intro`: a tutto schermo, su nero pieno in ogni cella (uguale in ogni terminale, anche col fondo
-    chiaro): sale dal nero, volo fra le stelle, le 7 Pleiadi, due forme 3D che ruotano, il titolo, la frase, il nome
-    e lo stato, con l'aspetto della persona (`aspetto()`). Pixel = mezza cella (▀/▄); un tasto salta alla fine.
-    `resta`: le forme continuano a girare finché non premi un tasto. La prima volta (`domanda`) poi chiede l'aspetto
-    e da dove partire. Transizioni sempre graduali: un tasto accelera fino alla fine (non salta), `sfuma` (quando dopo
-    viene altro a schermo) dissolve tutto nel nero prima di lasciare lo schermo. `salvaschermo`: sullo schermo di
-    riserva del terminale, la scena finale entra in dissolvenza e fluttua finché premi un tasto, poi sfuma e torna lo
-    schermo di prima com'era. Fuori da un terminale non fa niente."""
-    import math, random
-    asp = aspetto()
-    if salvaschermo:
-        resta, sfuma, domanda = True, True, False
-    sfuma = sfuma or (domanda and not stato().get("intro_vista"))  # dopo vengono le domande: niente schermo che salta
-    ROSSO, ROSA, BIANCO = asp["colori"]
-    FRASE_INTRO = asp["frase"]
-    if not sys.stdout.isatty():
-        return 0
-    cols, righe_t = shutil.get_terminal_size((80, 24))
-    C, A = cols, righe_t - 4  # celle; sotto: frase, stato, comandi, poi il prompt
-    if C < 40 or A < 10:
-        print(FRASE_INTRO)
-        return 0
-    # la scena si disegna in pixel quadrati: Q=2 → 2×4 per cella, poi 2×2 per cella (blocchi a quadranti, ▘▝▖▗);
-    # PLEYADES_PIXEL=2 → 1×2 per cella (▀/▄), più leggero per i computer lenti
-    Q = 1 if os.environ.get("PLEYADES_PIXEL") == "2" else 2
-    W, PH = C * Q, A * 2 * Q
-    if WIN:
-        os.system("")  # sequenze ANSI nella console di Windows
-    tp = os.environ.get("TERM_PROGRAM", "")
-    vero = (os.environ.get("COLORTERM", "") in ("truecolor", "24bit") or bool(os.environ.get("WT_SESSION"))
-            or tp in ("iTerm.app", "WezTerm", "ghostty", "vscode")
-            or (tp == "Apple_Terminal" and int((platform.mac_ver()[0] or "0").split(".")[0]) >= 26))
-
-    forza = os.environ.get("PLEYADES_COLORI", "")
-    vero = forza != "256" and (forza == "24" or vero)
-    LIV = (0, 95, 135, 175, 215, 255)  # i livelli veri del cubo a 256 colori (non a passi uguali)
-    def livello(v, soglia):
-        i = next(k for k in range(5) if v <= LIV[k + 1])  # fra LIV[i] e LIV[i+1]
-        return i + ((v - LIV[i]) / (LIV[i + 1] - LIV[i]) > soglia)
-
-    def col(c, sfondo, x=0, y=0):
-        r, g, b = (min(255, max(0, int(v))) for v in c)
-        if vero:
-            return f"\033[{48 if sfondo else 38};2;{r};{g};{b}m"
-        ir, ig, ib = livello(r, 0.5), livello(g, 0.5), livello(b, 0.5)  # il più vicino (un retino fa scacchiera)
-        cubo = 16 + 36 * ir + 6 * ig + ib
-        grigio = (r + g + b) / 3
-        gi = min(23, max(0, round((grigio - 8) / 10)))
-        if max(r, g, b) - min(r, g, b) < 14 and abs(8 + 10 * gi - grigio) < abs(LIV[ir] - r) + 6:
-            cubo = 232 + gi if grigio > 4 else 16  # quasi grigio: la rampa dei grigi è più fine del cubo
-        return f"\033[{48 if sfondo else 38};5;{cubo}m"
-
-    rnd = random.Random(7)
-    cx, cy = W / 2, PH * 0.4
-    s = min(W * 0.46, PH * 0.42 / 0.52)  # pixel per grado: l'ammasso occupa metà larghezza o poco più di un terzo d'altezza
-    g = s / 34  # 1 = la misura per cui sono pensate stelle e solidi
-    stelle = [(-(ra - 227.48) * 0.25 * 0.9135 * s, -(de - 24.1) * s, m) for _, ra, de, m in PLEIADI]
-    mx = (max(x for x, _, _ in stelle) + min(x for x, _, _ in stelle)) / 2
-    my = (max(y for _, y, _ in stelle) + min(y for _, y, _ in stelle)) / 2
-    stelle = [(cx + x - mx, cy + y - my, m) for x, y, m in stelle]
-    volo = [[rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.1, 1)] for _ in range(int(60 + W * PH / 40))]
-    fondo = [(rnd.uniform(0, W), rnd.uniform(0, PH), rnd.uniform(0.15, 0.6), rnd.uniform(0, 6.3))
-             for _ in range(int(W * PH / 55))]
-    # nebulosa calcolata una volta: ogni fotogramma la scala soltanto
-    toni = [tuple(v * k + d for v, d in zip(ROSSO, sp)) for k, sp in ((0.3, (0, 0, 4)), (0.24, (0, 0, 32)), (0.38, (0, 0, 0)))]
-    nubi = [(sx + rnd.uniform(-5, 5) * g, sy + rnd.uniform(-3, 3) * g, rnd.uniform(7, 13) * g, rnd.uniform(4, 7) * g,
-             rnd.choice(toni)) for sx, sy, _ in stelle for _ in range(2)]
-    nebbia = [[[0.0, 0.0, 0.0] for _ in range(W)] for _ in range(PH)]
-    for bx, by, rx, ry, c in nubi:
-        for y in range(max(0, int(by - 2.5 * ry)), min(PH, int(by + 2.5 * ry) + 1)):
-            for x in range(max(0, int(bx - 2.5 * rx)), min(W, int(bx + 2.5 * rx) + 1)):
-                d = ((x - bx) / rx) ** 2 + ((y - by) / ry) ** 2
-                if d < 6:
-                    a = 0.42 * math.exp(-d) * rnd.uniform(0.55, 1.0)
-                    p = nebbia[y][x]
-                    p[0] += c[0] * a; p[1] += c[1] * a; p[2] += c[2] * a
-    r3 = 7 * g
-    lato = 0.5 * s + 2.2 * r3
-    posa = lambda f, k: (0.0, 0.0) if f in ("stella", "cuore") else (0.6 * k, 0.45)  # stella e cuore finiscono di fronte
-    npunti = int(max(1500, min(9000, 4 * math.pi * r3 * r3 / 1.4)))  # abbastanza punti da coprire la superficie
-    solidi = [(asp["forme"][0], asp["forme"][1], max(r3 + 1, cx - lato), cy - 0.12 * s, r3, 1, *posa(asp["forme"][0], -1)),
-              (asp["forme"][1], asp["forme"][0], min(W - r3 * 1.15 - 2, cx + lato), cy + 0.18 * s, r3, -1, *posa(asp["forme"][1], 1))]
-    for f_ in asp["forme"]:
-        nuvola(f_, npunti)
-    # il retino: 5 toni della tinta (nero, scuro, base, chiaro, luce), scelti per luminosità con la matrice di Bayer
-    TONI = [(0, 0, 0), tuple(v * 0.42 for v in ROSSO), ROSSO, ROSA, BIANCO]
-    YT = [0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] for c in TONI]
-    BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-
-    def retino(c, bx, by):
-        y_ = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
-        if y_ <= 1:
-            return TONI[0]
-        for i in range(4):
-            if y_ < YT[i + 1] or i == 3:
-                fr = min(1.0, (y_ - YT[i]) / ((YT[i + 1] - YT[i]) or 1))
-                # i toni più scuri (la nebulosa) a punti sparsi: il retino regolare lì fa righe
-                soglia = ((bx * 92837111) ^ (by * 689287499)) % 16 if i == 0 else BAYER4[(by & 3) * 4 + (bx & 3)]
-                return TONI[i + 1] if fr * 16 > soglia + 0.5 else TONI[i]
-
-    def tono_luce(l):
-        """Una luminosità 0..1 come colore della tavolozza (poi il retino la rende a punti)."""
-        y_ = max(0.0, min(1.0, l)) * YT[4]
-        for i in range(4):
-            if y_ <= YT[i + 1]:
-                fr = (y_ - YT[i]) / ((YT[i + 1] - YT[i]) or 1)
-                return tuple(TONI[i][q] + (TONI[i + 1][q] - TONI[i][q]) * fr for q in range(3))
-        return BIANCO
-    LX, LY, LZ = -0.5 / 0.987, 0.62 / 0.987, -0.6 / 0.987  # luce in alto a sinistra, davanti
-    HX, HY, HZ = LX, LY, LZ - 1
-    hm = math.sqrt(HX * HX + HY * HY + HZ * HZ)
-    HX, HY, HZ = HX / hm, HY / hm, HZ / hm
-
-    def deforma(giro):
-        """0 → 1 → 0: ogni ~12 s le due forme si scambiano, deformandosi (solo quando la scena resta)."""
-        k = giro % 12.4
-        if k < 5:
-            return 0.0
-        if k < 6.4:
-            return 0.5 - 0.5 * math.cos(math.pi * (k - 5) / 1.4)
-        if k < 11:
-            return 1.0
-        return 0.5 + 0.5 * math.cos(math.pi * (k - 11) / 1.4)
-    nome = asp["titolo"]
-    if len(nome) * 4 - 1 > W * 0.9:  # non ci sta neanche a pixel di una cella: la prima parola
-        nome = nome.split()[0][:max(1, int(W * 0.9 + 1) // 4)]
-    f = max(1, min(int(W * 0.8 / (len(nome) * 4 - 1)), int(PH * 0.16 / 5)))  # grandezza del pixel del nome
-    if Q == 2:
-        f = max(2, f - f % 2)  # pari: ogni pixel del nome copre righe intere di quadranti (niente righe a metà)
-    tx0 = int(cx - (len(nome) * 4 - 1) * f / 2)
-    ty0 = int(PH * 0.8) - 5 * f // 2
-    ty0 += (ty0 % 2 == 0) if f == 1 else (ty0 % 2)  # f=1: riga dispari (▀/▄ del Mac); f pari: celle intere
-
-    def disegna(buf, x, y, c, a):
-        x, y = int(round(x)), int(round(y))
-        if 0 <= x < W and 0 <= y < PH and a > 0:
-            p = buf[y][x]
-            p[0] += c[0] * a; p[1] += c[1] * a; p[2] += c[2] * a
-
-    volo_t = [0.0]
-
-    def fotogramma(t, giro=0.0):
-        neb = max(0.0, min(1.0, (t - 0.35) / 0.4)) if vero else 0.0  # a 256 colori il rosso scuro più tenue è già acceso
-        buf = [[[p[0] * neb, p[1] * neb, p[2] * neb] for p in riga] for riga in nebbia]
-        passo = max(0.0, t - volo_t[0]) * passi  # quanti fotogrammi «giusti» da quello prima (computer lenti: più di 1)
-        volo_t[0] = t
-        v = max(0.0, 1 - t / 0.5) ** 2 * passo  # volo fra le stelle: veloce all'inizio, si ferma a metà
-        for st in volo:
-            z0 = st[2]
-            st[2] -= v * 0.13
-            if st[2] < 0.06:
-                st[0], st[1], st[2] = rnd.uniform(-1, 1), rnd.uniform(-1, 1), 1.0
-                continue
-            a = min(1.0, (1 - st[2]) * 1.7 + 0.15) * max(0.0, 1 - t / 0.55) * min(1.0, t / 0.1)  # sale dal nero
-            k = W * 0.24
-            x1, y1, x0, y0 = cx + st[0] / st[2] * k, cy + st[1] / st[2] * k * 0.5, cx + st[0] / z0 * k, cy + st[1] / z0 * k * 0.5
-            n = max(1, int(abs(x1 - x0) + abs(y1 - y0)))
-            for q in range(n + 1):
-                fr = q / n
-                disegna(buf, x0 + (x1 - x0) * fr, y0 + (y1 - y0) * fr, BIANCO if fr > 0.8 else ROSA, a * (0.25 + 0.75 * fr))
-        fa = max(0.0, min(1.0, (t - 0.3) / 0.3))
-        for x, y, b, ph in fondo:
-            for dx in range(Q):  # a quadranti un pixel solo è alto il doppio che largo: il punto è largo 2
-                disegna(buf, x + dx, y, BIANCO, fa * b * (0.6 + 0.4 * math.sin((t + giro / 3) * 9 + ph)))
-        sa = max(0.0, min(1.0, (t - 0.25) / 0.25))
-        mf = deforma(giro) if giro else 0.0
-        mf = mf * mf * (3 - 2 * mf)
-        for nome_a, nome_b, ox, oy, r, verso, fy, fx in solidi if sa else []:
-            ay, ax = verso * (t * 2 * math.pi + giro * 0.9) + fy, (1 - t) * 3.5 + fx + 0.25 * math.sin(giro * 0.5)
-            cy_, sy_, cx_, sx_ = math.cos(ay), math.sin(ay), math.cos(ax), math.sin(ax)
-            oy2 = oy + math.sin(giro * 0.7 + ox) * r * 0.08  # fluttua piano
-            ra = r * (1 - 0.2 * math.sin(math.pi * mf))  # respira mentre cambia forma
-            pa, pb = NUVOLE[(nome_a, npunti)], NUVOLE[(nome_b, npunti)]
-            zb = {}
-            for i in range(npunti):
-                x, y, z, nx, ny, nz = pa[i]
-                if mf:
-                    b_ = pb[i]
-                    x, y, z = x + (b_[0] - x) * mf, y + (b_[1] - y) * mf, z + (b_[2] - z) * mf
-                    nx, ny, nz = nx + (b_[3] - nx) * mf, ny + (b_[4] - ny) * mf, nz + (b_[5] - nz) * mf
-                    m_ = math.sqrt(nx * nx + ny * ny + nz * nz) or 1
-                    nx, ny, nz = nx / m_, ny / m_, nz / m_
-                x, z = x * cy_ + z * sy_, -x * sy_ + z * cy_
-                y, z = y * cx_ - z * sx_, y * sx_ + z * cx_
-                nx, nz = nx * cy_ + nz * sy_, -nx * sy_ + nz * cy_
-                ny, nz = ny * cx_ - nz * sx_, ny * sx_ + nz * cx_
-                if nz > 0.2:  # guarda indietro: non si vede
-                    continue
-                ix, iy = int(ox + x * ra), int(oy2 - y * ra)
-                dif = max(0.0, nx * LX + ny * LY + nz * LZ)
-                spe = max(0.0, nx * HX + ny * HY + nz * HZ) ** 26
-                lum = 0.07 + 0.58 * dif + 0.62 * spe + 0.1 * (1 - abs(nz)) ** 3
-                for px_, py_ in ((ix, iy), (ix + 1, iy), (ix, iy + 1), (ix + 1, iy + 1)):
-                    v = zb.get((px_, py_))
-                    if v is None or z < v[0]:
-                        zb[(px_, py_)] = (z, lum)
-            for (px_, py_), (_, lum) in zb.items():
-                if 0 <= px_ < W and 0 <= py_ < PH:
-                    c = tono_luce(lum)
-                    q = buf[py_][px_]
-                    q[0] += (c[0] - q[0]) * sa; q[1] += (c[1] - q[1]) * sa; q[2] += (c[2] - q[2]) * sa
-        for i, (x, y, m) in enumerate(sorted(stelle, key=lambda st: st[2])):  # le sette, dalla più luminosa
-            a = max(0.0, min(1.0, (t - 0.42 - i * 0.045) / 0.12))
-            if not a:
-                continue
-            r = (6.2 - m) * g
-            e = int(4 * g) + 1
-            for dy in range(-e, e + 1):
-                for dx in range(-e, e + 1):
-                    disegna(buf, x + dx, y + dy, ROSSO, a * 0.5 * math.exp(-(dx * dx + dy * dy) / (r * 0.9 * g)))
-            for k in range(1, int(r) + 2):
-                for dx, dy in ((k, 0), (-k, 0), (0, k), (0, -k)):
-                    disegna(buf, x + dx, y + dy, ROSA, a * 0.9 / (k / g))
-            disegna(buf, x, y, BIANCO, a * 1.2)
-        na = max(0.0, min(1.0, (t - 0.72) / 0.15))  # il nome, con un riflesso che passa
-        lampo = tx0 + (t - 0.8) / 0.2 * (len(nome) * 4 + 8) * f
-        for j, ch in enumerate(nome):
-            for k, b in enumerate(FONT_PIXEL.get(ch, FONT_PIXEL[" "])):
-                if b == "1":
-                    for qy in range(f):
-                        for qx in range(f):
-                            x, y = tx0 + (j * 4 + k % 3) * f + qx, ty0 + (k // 3) * f + qy
-                            c = ROSSO  # tinta piena: a retino le lettere verrebbero rigate
-                            luce = max(0.0, 1 - abs(x - lampo) / (4 * f))
-                            disegna(buf, x, y, tuple(c[q] + (BIANCO[q] - c[q]) * luce for q in range(3)), na)
-        return buf
-
-    nero = col((0, 0, 0), True)
-
-    prima = {}  # cella → cosa c'era: si riscrivono solo le celle cambiate (meno byte, meglio sui computer lenti)
-
-    QUADRANTI = " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█"  # indice = pixel accesi: 1 alto-sx, 2 alto-dx, 4 basso-sx, 8 basso-dx
-
-    memo = {}
-
-    def cella_quadranti(px):
-        """4 pixel (alto-sx, alto-dx, basso-sx, basso-dx) → (colore davanti, colore dietro, carattere): i due gruppi
-        di pixel che sbagliano meno; un carattere ha solo due colori. Le celle già viste (la nebulosa ferma, il
-        nero) vengono dalla memoria: è il calcolo più caro di ogni fotogramma."""
-        chiave = tuple(int(v) >> 2 for p in px for v in p)
-        if chiave in memo:
-            return memo[chiave]
-        if max(sum(p) for p in px) <= 9:
-            memo[chiave] = None, None, " "
-            return memo[chiave]
-        if max(px[i][q] for i in range(4) for q in range(3)) - min(px[i][q] for i in range(4) for q in range(3)) < 6:
-            memo[chiave] = None, px[0], " "
-            return memo[chiave]
-        meglio = None
-        for m in range(1, 8):  # il pixel basso-dx sempre nel gruppo «dietro»: ogni divisione una volta sola
-            a = [px[i] for i in range(4) if m >> i & 1]
-            b = [px[i] for i in range(4) if not m >> i & 1]
-            ma = [sum(p[q] for p in a) / len(a) for q in range(3)]
-            mb = [sum(p[q] for p in b) / len(b) for q in range(3)]
-            err = sum((p[q] - ma[q]) ** 2 for p in a for q in range(3)) + sum((p[q] - mb[q]) ** 2 for p in b for q in range(3))
-            if meglio is None or err < meglio[0]:
-                meglio = (err, m, ma, mb)
-        _, m, ma, mb = meglio
-        memo[chiave] = (None, ma, " ") if max(abs(ma[q] - mb[q]) for q in range(3)) < 6 else (ma, mb, QUADRANTI[m])
-        if len(memo) > 200000:
-            memo.clear()
-        return memo[chiave]
-
-    def schermo(buf, t, luce=1.0):
-        out = []
-        for r in range(A):
-            s_, ultimo, salto = [], None, True
-            for x in range(C):
-                if Q == 2:  # 2×4 pixel quadrati → 2×2 (le coppie di righe in media)
-                    y = 4 * r
-                    px = [retino([(buf[y + dy][2 * x + dx][q] + buf[y + dy + 1][2 * x + dx][q]) / 2 for q in range(3)],
-                                 2 * x + dx, 2 * r + dy // 2)
-                          for dy, dx in ((0, 0), (0, 1), (2, 0), (2, 1))]
-                    dav, die, ch = cella_quadranti(px)
-                    if ch == " ":
-                        cod = (col(die, True) if die and sum(die) > 9 else nero, " ")
-                    else:
-                        cod = (col(dav, False) + (col(die, True) if sum(die) > 9 else nero), ch)
-                else:
-                    a, b = retino(buf[2 * r][x], x, 2 * r), retino(buf[2 * r + 1][x], x, 2 * r + 1)
-                    sa, sb = sum(a) > 9, sum(b) > 9
-                    if sa and sb and max(abs(a[q] - b[q]) for q in range(3)) < 6:
-                        cod = (col(a, True, x, 2 * r), " ")  # cella intera dallo sfondo: nessun bordo del glifo
-                    elif sa and sb:
-                        cod = (col(a, False, x, 2 * r) + col(b, True, x, 2 * r + 1), "▀")
-                    elif sa:
-                        cod = (col(a, False, x, 2 * r) + nero, "▀")
-                    elif sb:
-                        cod = (col(b, False, x, 2 * r + 1) + nero, "▄")
-                    else:
-                        cod = (nero, " ")
-                if prima.get((r, x)) == cod:
-                    salto = True
-                    continue
-                prima[(r, x)] = cod
-                if salto:
-                    s_.append(f"\033[{r + 1};{x + 1}H")
-                    salto, ultimo = False, None
-                s_.append(("" if cod[0] == ultimo else cod[0]) + cod[1])
-                ultimo = cod[0]
-            out.append("".join(s_))
-        n = int(max(0.0, min(1.0, (t - 0.85) / 0.15)) * len(FRASE_INTRO) + 0.999) if t > 0.85 else 0
-        sotto = "  ·  ".join(x for x in ((f"ciao, {asp['nome']}" if asp["nome"] else ""), stato_in_parole()) if x)
-        testi = [(FRASE_INTRO[:n], ROSA, "\033[3m"), (sotto if t >= 1 else "", (150, 150, 160), ""),
-                 ("claude  parla con Claude  ·  pley  menu Pleiadi Studio" if t >= 1 else "", (110, 110, 120), "")]
-        for i, (testo, c, stile) in enumerate(testi):
-            testo, c = testo[:C], tuple(v * luce for v in c)
-            pieno = len(FRASE_INTRO) if i == 0 else len(testo)
-            out.append(f"\033[{A + 1 + i};1H" + nero + " " * C + f"\033[{A + 1 + i};{max(1, (C - pieno) // 2 + 1)}H"
-                       + nero + col(c, False) + stile + testo + "\033[0m")
-        return "".join(out)
-
-    passi = int(durata * 20)
-    tasto, vecchio = (lambda: False), None
-    if WIN:
-        import msvcrt
-        tasto = msvcrt.kbhit
-    else:
-        import select, termios, tty
-        try:
-            vecchio = termios.tcgetattr(sys.stdin)
-            tty.setcbreak(sys.stdin.fileno())
-            tasto = lambda: bool(select.select([sys.stdin], [], [], 0)[0])
-        except Exception:
-            vecchio = None
-    sys.stdout.write(("\033[?1049h" if salvaschermo else "") + "\033[?25l" + nero + "\033[2J")
-    try:
-        t0, svelto = time.time(), None
-        while not salvaschermo:  # t dal tempo vero: su un computer lento meno fotogrammi, stessa durata
-            inizio = time.time()
-            if svelto is None and tasto():
-                svelto = (min(1.0, (inizio - t0) / durata), inizio)  # un tasto: fino alla fine in 0,35 s, senza salto
-            t = (min(1.0, (inizio - t0) / durata) if svelto is None else
-                 min(1.0, svelto[0] + (1 - svelto[0]) * (inizio - svelto[1]) / 0.35))
-            sys.stdout.write(schermo(fotogramma(t), t))
-            sys.stdout.flush()
-            if t >= 1.0:
-                break
-            time.sleep(max(0.0, durata / passi - (time.time() - inizio)))
-        prima_t = time.time()
-        while resta and not tasto():  # le forme continuano a girare, piano (il salvaschermo entra in dissolvenza)
-            giro = time.time() - prima_t
-            luce = min(1.0, giro / 0.8) ** 2 if salvaschermo else 1.0
-            buf = fotogramma(1.0, giro)
-            if luce < 1:
-                buf = [[[v * luce for v in p] for p in riga] for riga in buf]
-            sys.stdout.write(schermo(buf, 1.0, luce))
-            sys.stdout.flush()
-            time.sleep(0.06)
-        if sfuma:  # dissolve nel nero (0,4 s), poi lo schermo pulito per quello che viene dopo
-            giro, inizio = time.time() - prima_t, time.time()
-            while (k := (time.time() - inizio) / 0.4) < 1:
-                luce = (1 - k) ** 2
-                buf = [[[v * luce for v in p] for p in riga] for riga in fotogramma(1.0, giro + k * 0.4)]
-                sys.stdout.write(schermo(buf, 1.0, luce))
-                sys.stdout.flush()
-                time.sleep(0.03)
-            sys.stdout.write(nero + "\033[2J\033[H")
-    finally:
-        sys.stdout.write("\033[0m\033[?25h\033[?1049l" if salvaschermo else f"\033[0m\033[{A + 4};1H\033[?25h")
-        sys.stdout.flush()
-        if vecchio is not None:
-            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, vecchio)
-            while select.select([sys.stdin], [], [], 0)[0]:
-                os.read(sys.stdin.fileno(), 64)  # il tasto che ha saltato non finisce nel prompt
-    if domanda and not stato().get("intro_vista"):  # primo avvio: l'aspetto, poi tre strade; poi mai più
-        salva_stato(intro_vista=time.strftime("%Y-%m-%d"))
-        ui = interfaccia()
-        if not stato().get("aspetto"):
-            voce_aspetto(ui, primo=True)
-        i = ui.scegli("Da dove parti?", ["Parla con Claude", "Menu Pleyades: progetti, aggiornamenti, aiuto",
-                                         "Niente, uso il terminale"])
-        if i == 0 and shutil.which("claude"):
-            os.execvp("claude", ["claude"])
-        if i == 1:
-            return menu(ui)
-    return 0
-
-
-def voce_aspetto(ui, primo=False):
-    """`pleyades-cli aspetto` (e la prima intro): nome, titolo, frase, colori e forme 3D, anteprima, poi lo stesso
-    aspetto ovunque: Claude, terminale, prompt. Invio su ogni domanda = la scelta dello studio."""
-    import getpass
-    prima = stato().get("aspetto")
-    a = {**ASPETTO_BASE, **(prima or {})}
-    ui.pulisci()
-    ui.titolo("Benvenuto: scegli il tuo aspetto" if primo else "Il tuo aspetto")
-    ui.info("Vale per l'intro, per Claude e per il terminale. Invio = la scelta dello studio; si cambia quando vuoi "
-            f"con `{NOME_CLI} aspetto`.")
-    a["nome"] = ui.chiedi("Come ti chiamo nell'intro? (spazio = niente)", a.get("nome") or getpass.getuser()).strip()
-    a["titolo"] = ui.chiedi("Titolo in pixel (lettere, numeri, - . ! &)", a.get("titolo") or ASPETTO_BASE["titolo"])
-    a["frase"] = ui.chiedi("Frase sotto il titolo", a.get("frase") or ASPETTO_BASE["frase"])
-    tinte = list(TINTE)
-    attuale = a.get("tinta") if a.get("tinta") in tinte else "rosso"
-    ordine = [attuale] + [x for x in tinte if x != attuale]  # la prima = la consigliata: quella che hai
-    i = ui.scegli("Colori", [x.capitalize() for x in ordine] + ["I miei: tre colori #rrggbb"])
-    if i < len(ordine):
-        a["tinta"], a["colori"] = ordine[i], None
-    else:
-        a["colori"] = [ui.chiedi(f"Colore {q} (#rrggbb)", c) for q, c in zip(("base", "chiaro", "luce"), TINTE[attuale])]
-    forme = list(FORME_3D)
-    a["forme"] = list(a.get("forme") or ASPETTO_BASE["forme"])[:2]
-    for k, q in enumerate(("a sinistra", "a destra")):
-        ora = a["forme"][k] if len(a["forme"]) > k and a["forme"][k] in forme else ASPETTO_BASE["forme"][k]
-        scelte = [ora] + [x for x in forme if x != ora]
-        a["forme"][k:k + 1] = [scelte[ui.scegli(f"Forma 3D {q}", [x.capitalize() for x in scelte])]]
-    durate = [5, 2, 10, 20, 0]
-    ora_ss = a.get("salvaschermo", 5) if a.get("salvaschermo") in durate else 5
-    durate = [ora_ss] + [x for x in durate if x != ora_ss]
-    a["salvaschermo"] = durate[ui.scegli("Salvaschermo: dopo quanto senza scrivere nel terminale?",
-                                         [f"{x} minuti" if x else "Mai" for x in durate])]
-    salva_stato(aspetto=a)  # aspetto() legge da qui: l'anteprima è l'intro vera
-    while True:
-        intro(domanda=False, sfuma=True)
-        i = ui.scegli("Ti piace?", ["Sì, mettilo ovunque (Claude, terminale, prompt)", "Rivedi l'anteprima",
-                                    "No, torna a prima"])
-        if i != 1:
-            break
-    if i == 2:
-        salva_stato(aspetto=prima)
-        ui.info("Rimesso com'era.")
-        return 0
-    ok, cosa = tema(forza=True, terminale_mac=primo)
-    if WIN and (stato().get("finestre_prima") or ui.scegli(
-            "Anche i colori di tutto Windows? (modo scuro, la tua tinta su barre del titolo e bordi)",
-            ["Sì", "No"]) == 0):
-        ok2, cosa2 = tema_finestre()
-        ok, cosa = ok and ok2, f"{cosa}; {cosa2}"
-    ui.esito(Esito("aspetto messo ovunque", ok, cosa, nota="Claude: dalla prossima sessione (o /theme)"))
-    return 0 if ok else 1
-
-
-def stato_in_parole():
-    """Una riga per chi non programma: questo computer e la squadra, dall'ultimo giro automatico (niente rete)."""
-    st = stato()
-    a, sq = st.get("auto") or {}, st.get("squadra") or {}
-    if not a.get("t") or time.time() - a["t"] > 86400:
-        return ""
-    io = "✓ computer aggiornato" if a.get("esito") == "ok" else f"✗ da sistemare: {NOME_CLI} diagnosi"
-    indietro = [x.split(" (")[0] for x in sq.get("indietro", [])]
-    gruppo = ("✓ squadra allineata" if not indietro else
-              "squadra: " + ", ".join(indietro) + " in aggiornamento") if sq.get("t") else ""
-    return "  ·  ".join(x for x in (io, gruppo) if x)
-
-
-def colore_ns(esa):
-    """Un colore come lo salva il Terminale del Mac (NSColor archiviato)."""
-    r, g, b = (int(esa[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    return plistlib.dumps({"$version": 100000, "$archiver": "NSKeyedArchiver", "$top": {"root": plistlib.UID(1)},
-                           "$objects": ["$null", {"NSRGB": f"{r:.4f} {g:.4f} {b:.4f}\0".encode(), "NSColorSpace": 2,
-                                                  "$class": plistlib.UID(2)},
-                                        {"$classname": "NSColor", "$classes": ["NSColor", "NSObject"]}]},
-                          fmt=plistlib.FMT_BINARY)
-
-
-TEMA_CLAUDE = "custom:tema-studio:pleyades-studio-rosso"  # l'id viene dal nome del file: «Pleiad Fire Red»
-TEMI_CLAUDE = {"rosso": "pleyades-studio-rosso", "blu": "pleyades-studio", "viola": "pleiadi-viola",
-               "verde": "pleiadi-verde", "oro": "pleiadi-oro", "ciano": "pleiadi-ciano"}  # tinta → themes/ di tema-studio
+# --- Aspetto tolto il 22/12 (niente di non funzionale): resta solo come annullarlo dove c'è già ------------------
 PAROLE_ROTELLA = ["Allineo le stelle", "Consulto le Pleiadi", "Accendo la nebulosa", "Traccio la rotta",
                   "Lucido le costellazioni"]
-COLORI_ANSI = ["#000000", "#e8253f", "#5fd4a0", "#f5c26b", "#6c8cff", "#ff6b7d", "#7fd6e0", "#d8d8d8",
-               "#555555", "#ff4d5e", "#7fe8b8", "#ffd98a", "#93abff", "#ff9aa5", "#a6eef5", "#ffffff"]
-
-
-def tinta_claude(asp):
-    """Il tema di Claude per l'aspetto: quello della tinta; con colori propri, la tinta di tonalità più vicina."""
-    import colorsys
-    if not (stato().get("aspetto") or {}).get("colori"):
-        return TEMI_CLAUDE.get(asp.get("tinta"), TEMI_CLAUDE["rosso"])
-    ton = lambda c: colorsys.rgb_to_hsv(*(v / 255 for v in c))[0]
-    h = ton(asp["colori"][0])
-    vicina = min(TINTE, key=lambda k: min(abs(h - ton(int(TINTE[k][0][i:i + 2], 16) for i in (1, 3, 5))) % 1,
-                                          1 - abs(h - ton(int(TINTE[k][0][i:i + 2], 16) for i in (1, 3, 5))) % 1))
-    return TEMI_CLAUDE[vicina]
-
-
-def colori_terminale(asp=None):
-    """Colori del terminale per l'aspetto: nero pieno, i rossi della tavolozza (ANSI 1, 5, 9, 13) con la tinta
-    scelta, cursore e selezione dello stesso colore; gli altri ANSI restano (verde, giallo, blu si devono distinguere)."""
-    asp = asp or aspetto()
-    base, chiaro, _ = asp["colori"]
-    esa = lambda c, k=1.0: "#%02x%02x%02x" % tuple(max(0, min(255, round(v * k))) for v in c)
-    mix = lambda a, b, k: tuple(a[i] + (b[i] - a[i]) * k for i in range(3))
-    ansi = list(COLORI_ANSI)
-    ansi[1], ansi[5], ansi[9], ansi[13] = esa(base), esa(mix(base, chiaro, 0.55)), esa(mix(base, chiaro, 0.25)), esa(chiaro)
-    return {"ansi": ansi, "cursore": esa(base), "selezione": esa(base, 0.39)}
-
-
-def tema_prompt(asp=None):
-    """Il prompt colorato (Starship, uguale su Mac e Windows) con i colori dell'aspetto. Scrive
-    ~/.config/starship.toml solo se non c'è o l'ha scritto pleyades-cli; senza Starship non fa niente."""
-    if not shutil.which("starship"):
-        return "prompt: Starship non installato (Mac: brew install starship; Windows: winget install Starship.Starship)"
-    asp = asp or aspetto()
-    f = os.path.join(CASA, ".config", "starship.toml")
-    segno = "# scritto da pleyades-cli aspetto"
-    if os.path.exists(f) and segno not in open(f, encoding="utf-8").read():
-        return "prompt: ~/.config/starship.toml è tuo, non lo tocco"
-    esa = lambda c, k=1.0: "#%02x%02x%02x" % tuple(max(0, min(255, round(v * k))) for v in c)
-    base, chiaro, _ = asp["colori"]
-    medio = tuple((base[i] + chiaro[i]) / 2 for i in range(3))
-    os.makedirs(os.path.dirname(f), exist_ok=True)
-    with open(f, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(f"""{segno} (si rifà a ogni cambio di aspetto: per tenerne uno tuo, togli questa riga)
-palette = "pleiadi"
-add_newline = true
-scan_timeout = 100
-format = \"\"\"
-[◆](base)[ $username](medio)$directory$git_branch$git_status$python$nodejs$cmd_duration
-$character\"\"\"
-
-[palettes.pleiadi]
-base = "{esa(base)}"
-medio = "{esa(medio)}"
-chiaro = "{esa(chiaro)}"
-scuro = "{esa(base, 0.52)}"
-cenere = "#8a8a8a"
-
-[username]
-show_always = true
-format = "[$user]($style) "
-style_user = "bold medio"
-style_root = "bold base"
-
-[directory]
-format = "[in ](cenere)[$path]($style)[$read_only]($read_only_style) "
-style = "bold chiaro"
-truncation_length = 3
-read_only = " ⊘"
-
-[git_branch]
-format = "[on ](cenere)[⎇ $branch]($style) "
-style = "bold base"
-
-[git_status]
-format = "([\\[$all_status$ahead_behind\\]]($style) )"
-style = "medio"
-
-[python]
-format = "[py $version]($style) "
-style = "scuro"
-
-[nodejs]
-format = "[node $version]($style) "
-style = "scuro"
-
-[cmd_duration]
-format = "[⧗ $duration]($style) "
-style = "cenere"
-
-[character]
-success_symbol = "[❯](bold base)"
-error_symbol = "[❯](bold #ff5f3a)"
-""")
-    if MAC or not WIN:
-        rc = os.path.join(CASA, ".zshrc" if "zsh" in os.environ.get("SHELL", "zsh") else ".bashrc")
-        riga = f'eval "$(starship init {"zsh" if rc.endswith("zshrc") else "bash"})"'
-        if riga not in (open(rc, encoding="utf-8").read() if os.path.exists(rc) else ""):
-            with open(rc, "a", encoding="utf-8") as fh:
-                fh.write(f"\n# prompt Pleiadi Studio (colori: {NOME_CLI} aspetto)\n{riga}\n")
-    return "prompt Starship con i tuoi colori"
-
-
-def tema_salvaschermo(asp=None):
-    """Il salvaschermo della shell: dopo N minuti senza scrivere al prompt parte `salvaschermo` (un tasto torna com'era).
-    zsh: TMOUT + TRAPALRM in un blocco segnato di ~/.zshrc, tolto con 0 minuti. Windows: nel profilo di Terminale
-    (`tema_windows`). Mai mentre gira un programma (Claude Code compreso): solo al prompt."""
-    asp = asp or aspetto()
-    rc = os.path.join(CASA, ".zshrc")
-    if WIN or "zsh" not in os.environ.get("SHELL", "zsh"):
-        return ""
-    inizio, fine = "# >>> salvaschermo Pleiadi (pleyades-cli aspetto)", "# <<< salvaschermo Pleiadi"
-    testo = open(rc, encoding="utf-8").read() if os.path.exists(rc) else ""
-    testo = re.sub(rf"\n?{re.escape(inizio)}.*?{re.escape(fine)}\n?", "\n", testo, flags=re.S).rstrip("\n") + "\n"
-    minuti = asp["salvaschermo"]
-    if minuti:
-        cli = os.path.join(BIN, NOME_CLI)
-        testo += (f"\n{inizio}\nTMOUT={minuti * 60}\n"
-                  f"TRAPALRM() {{ [[ -t 1 && $TERM_PROGRAM != claude-desktop ]] && \"{cli}\" salvaschermo; zle && zle reset-prompt }}\n{fine}\n")
-    with open(rc, "w", encoding="utf-8") as f:
-        f.write(testo)
-    return f"salvaschermo dopo {minuti} min" if minuti else "salvaschermo spento"
-
-
-def tema(forza=False, terminale_mac=True, terminale=None):
-    """`pleyades-cli tema`: tema di Claude con la tinta dell'aspetto e parole della rotella in Claude Code + il
-    terminale nero con l'intro (Mac: profilo del Terminale e iTerm2; Windows: schema di Windows Terminal + intro) +
-    il prompt Starship. `forza`: il tema di Claude cambia anche se ne avevi già uno dello studio (scelta dell'aspetto).
-    `terminale_mac=False`: non reimporta il profilo del Terminale (aprirlo apre una finestra).
-    `terminale`: True lo mette (solo `tema` e il menu: mai dal setup, owner 02/11), None lo ricolora solo se c'è già."""
-    asp = aspetto()
-    p = os.path.join(CASA, ".claude", "settings.json")
-    s = leggi_json(p, {})
-    prima = json.dumps(s, sort_keys=True)
-    s.setdefault("spinnerVerbs", {"mode": "append", "verbs": PAROLE_ROTELLA})  # mai sopra a quelle della persona
-    if forza or not str(s.get("theme", "")).startswith("custom:tema-studio:"):  # Claude uguale al terminale
-        s["theme"] = "custom:tema-studio:" + tinta_claude(asp)
-    s.setdefault("enabledPlugins", {})["tema-studio@claude-crew"] = True  # installato ma spento = Claude arancione
-    if json.dumps(s, sort_keys=True) != prima:
-        if os.path.exists(p) and not os.path.exists(p + ".prima-di-crew"):  # A126: quella di prima del primo giro
-            shutil.copy(p, p + ".prima-di-crew")
-        scrivi_json(p, s)
-    if ha("claude"):  # il tema sta nel plugin tema-studio: senza il marketplace Claude torna al tema di base, zitto
-        mancanti, _ = assicura_plugin({"claude-crew": CREW}, ["tema-studio@claude-crew"])
-        if mancanti:
-            return False, "plugin tema-studio non installato: `claude plugin marketplace add Radwtsm/claude-crew`, poi rilancia"
-    if terminale is None:
-        terminale = terminale_messo()
-    if not terminale:
-        return True, f"Claude con la tinta dell'aspetto; terminale invariato (`{NOME_CLI} tema` per quello nero con l'intro)"
-    salva_stato(terminale_messo=True)
-    pr = tema_prompt(asp)
-    ss = tema_salvaschermo(asp)
-    pr = f"{pr}; {ss}" if ss else pr
-    if MAC:
-        ok, cosa = (tema_terminale() if terminale_mac or os.environ.get("TERM_PROGRAM") == "Apple_Terminal"
-                    else (True, "Terminale: invariato"))
-        if app_iterm():
-            ok2, cosa2 = tema_iterm()
-            ok, cosa = ok and ok2, f"{cosa}; {cosa2}"
-        return ok, f"{cosa}; {pr}"
-    if WIN:
-        ok, cosa = tema_windows()
-        return ok, f"{cosa}; {pr}"
-    return True, f"parole della rotella messe; {pr}; nel tuo terminale scegli uno sfondo nero pieno"
 
 
 ITERM_GUID = "pleyades-pleiad-fire-red"
-
-
-def terminale_messo():
-    """Il terminale «Pleiad Fire Red» c'è già (da `tema`, o dal setup di prima del 02/11): l'aspetto lo ricolora."""
-    if stato().get("terminale_messo"):
-        return True
-    if WIN:
-        return any(os.path.exists(f + ".prima-di-crew") for f in file_windows_terminal())
-    if MAC:
-        return (run("defaults", "read", "com.apple.Terminal", "Default Window Settings")[1].strip() == "Pleiad Fire Red"
-                or os.path.isfile(os.path.join(CASA, "Library", "Application Support", "iTerm2", "DynamicProfiles",
-                                               "pleyades.json")))
-    return False
 
 
 def file_windows_terminal():
@@ -4214,224 +3079,25 @@ def file_windows_terminal():
             for x in ("", "Preview")] + [os.path.join(loc, "Microsoft", "Windows Terminal", "settings.json")]
 
 
-def app_iterm():
-    return any(os.path.isdir(os.path.join(d, "iTerm.app")) for d in ("/Applications", os.path.join(CASA, "Applications")))
-
-
-def tema_iterm():
-    """Mac con iTerm2: profilo dinamico «Pleiad Fire Red» (nero pieno, niente trasparenza, colori del tema, intro e poi
-    la shell di sempre) predefinito, barra delle schede «Minimal» (prende il nero del profilo)."""
-    def c(h):
-        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
-        return {"Red Component": r, "Green Component": g, "Blue Component": b, "Alpha Component": 1, "Color Space": "sRGB"}
-
-    ct = colori_terminale()
-    shell = os.environ.get("SHELL") or "/bin/zsh"
-    cli = shutil.which(NOME_CLI) or os.path.join(CASA, ".local", "bin", NOME_CLI)  # ~/.local/bin non è nel PATH di -l -c
-    p = {"Name": "Pleiad Fire Red", "Guid": ITERM_GUID, "Background Color": c("#000000"),
-         "Foreground Color": c("#f2f2f2"), "Bold Color": c("#ffffff"), "Cursor Color": c(ct["cursore"]),
-         "Cursor Text Color": c("#000000"), "Selection Color": c(ct["selezione"]), "Selected Text Color": c("#ffffff"),
-         "Transparency": 0, "Blur": False, "Use Separate Colors for Light and Dark Mode": False,
-         "Custom Command": "Yes", "Command": f"{shell} -l -c '\"{cli}\" intro; exec {shell} -l'"}
-    for i, x in enumerate(ct["ansi"]):
-        p[f"Ansi {i} Color"] = c(x)
-    d = os.path.join(CASA, "Library", "Application Support", "iTerm2", "DynamicProfiles")
-    os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, "pleyades.json"), "w", encoding="utf-8") as f:
-        json.dump({"Profiles": [p]}, f, indent=1)
-    time.sleep(1)  # iTerm2 carica i profili dinamici da solo; predefinito solo dopo che lo conosce
-    dom = "com.googlecode.iterm2"
-    run("defaults", "write", dom, "Default Bookmark Guid", ITERM_GUID)
-    run("defaults", "write", dom, "TabStyleWithAutomaticOption", "-int", "5")
-    if run("defaults", "read", dom, "Default Bookmark Guid")[1].strip() != ITERM_GUID:
-        return False, "profilo iTerm2 creato ma non predefinito: iTerm2 → Settings → Profiles → «Pleiad Fire Red» → Other Actions → Set as Default"
-    return True, "iTerm2: profilo «Pleiad Fire Red» predefinito (nero, intro all'apertura)"
-
-
-def voce_tema(ui, terminale=True):
-    ok, cosa = tema(terminale=terminale)
-    if terminale:
-        ui.esito(Esito("look Pleyades (terminale + Claude)", ok, f"{cosa} → `{NOME_CLI} tema`", nota=cosa))
-    else:
-        ui.esito(Esito("look Pleyades (Claude)", ok, f"{cosa} → `{NOME_CLI} tema`", nota=cosa))
-    return 0 if ok else 1
-
-
-def jsonc(testo):
-    """JSON con commenti (Windows Terminal): toglie // e /* */ fuori dalle stringhe."""
-    out, i, n, dentro = [], 0, len(testo), False
-    while i < n:
-        ch = testo[i]
-        if dentro:
-            out.append(ch)
-            if ch == "\\":
-                out.append(testo[i + 1]); i += 1
-            elif ch == '"':
-                dentro = False
-        elif ch == '"':
-            dentro = True; out.append(ch)
-        elif testo.startswith("//", i):
-            i = testo.find("\n", i)
-            i = n if i < 0 else i
-            continue
-        elif testo.startswith("/*", i):
-            i = testo.find("*/", i) + 2 or n
-            continue
-        else:
-            out.append(ch)
-        i += 1
-    return json.loads(re.sub(r",(\s*[}\]])", r"\1", "".join(out)))
-
-
-FINESTRE_CHIAVI = (r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", r"Software\Microsoft\Windows\DWM",
-                   r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent", r"Control Panel\Desktop")
-
-
-def valori_finestre(asp=None):
-    """I colori di Windows per l'aspetto (solo impostazioni di Windows, niente programmi): modo scuro, colore
-    principale = la tinta sulle barre del titolo e sui bordi; Start e barra delle applicazioni scure (rosse: owner no).
-    [(chiave sotto HKCU, nome, "dword"|"binary", valore)]"""
-    asp = asp or aspetto()
-    base, chiaro, _ = asp["colori"]
-    scala = [tuple(c[i] + (chiaro[i] - c[i]) * k for i in range(3)) for c, k in ((base, 0.8), (base, 0.55), (base, 0.28))]
-    scala += [base] + [tuple(v * k for v in base) for k in (0.78, 0.56, 0.36, 0.22)]  # chiari, la tinta, scuri
-    abgr = lambda c: (0xFF << 24) | (round(c[2]) << 16) | (round(c[1]) << 8) | round(c[0])
-    argb = lambda c, a=0xC4: (a << 24) | (round(c[0]) << 16) | (round(c[1]) << 8) | round(c[2])
-    pers, dwm, acc, desk = FINESTRE_CHIAVI
-    return [(pers, "AppsUseLightTheme", "dword", 0), (pers, "SystemUsesLightTheme", "dword", 0),
-            (pers, "ColorPrevalence", "dword", 0), (pers, "EnableTransparency", "dword", 0),
-            (dwm, "ColorPrevalence", "dword", 1), (dwm, "AccentColor", "dword", abgr(base)),
-            (dwm, "ColorizationColor", "dword", argb(base)), (dwm, "ColorizationAfterglow", "dword", argb(base)),
-            (dwm, "AccentColorInactive", "dword", abgr(scala[5])),
-            (acc, "AccentColorMenu", "dword", abgr(base)), (acc, "StartColorMenu", "dword", abgr(scala[5])),
-            (acc, "AccentPalette", "binary", b"".join(bytes([round(c[0]), round(c[1]), round(c[2]), 0]) for c in scala)),
-            (desk, "AutoColorization", "dword", 0)]
-
-
-def tema_finestre(togli=False):
-    """`pleyades-cli finestre [--togli]` (Windows): i colori dell'aspetto su tutto Windows. La prima volta salva i
-    valori di prima in stato.json; --togli li rimette. Avvisa le app subito (niente riavvio)."""
+def finestre_di_prima():
+    """Windows: rimette i colori salvati in stato.json prima di cambiarli, e avvisa le app subito (niente riavvio)."""
     if not WIN:
         return False, "solo su Windows"
     import ctypes, winreg
-    prima = stato().get("finestre_prima")
-    if togli:
-        if not prima:
-            return False, "niente da rimettere: i colori di Windows non li ha cambiati pleyades-cli"
-        for chiave, nome, tipo, val in prima:
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, chiave) as k:
-                if val is None:
-                    try:
-                        winreg.DeleteValue(k, nome)
-                    except OSError:
-                        pass
-                else:
-                    winreg.SetValueEx(k, nome, 0, winreg.REG_BINARY if tipo == "binary" else winreg.REG_DWORD,
-                                      bytes.fromhex(val) if tipo == "binary" else val)
-        salva_stato(finestre_prima=None)
-    else:
-        nuovi = valori_finestre()
-        if not prima:  # i valori di prima, una volta sola: --togli torna lì anche dopo più cambi di tinta
-            vecchi = []
-            for chiave, nome, tipo, _ in nuovi:
+    for chiave, nome, tipo, val in stato().get("finestre_prima") or []:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, chiave) as k:
+            if val is None:
                 try:
-                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, chiave) as k:
-                        v = winreg.QueryValueEx(k, nome)[0]
-                    vecchi.append([chiave, nome, tipo, v.hex() if isinstance(v, bytes) else v])
+                    winreg.DeleteValue(k, nome)
                 except OSError:
-                    vecchi.append([chiave, nome, tipo, None])
-            salva_stato(finestre_prima=vecchi)
-        for chiave, nome, tipo, val in nuovi:
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, chiave) as k:
-                winreg.SetValueEx(k, nome, 0, winreg.REG_BINARY if tipo == "binary" else winreg.REG_DWORD, val)
+                    pass
+            else:
+                winreg.SetValueEx(k, nome, 0, winreg.REG_BINARY if tipo == "binary" else winreg.REG_DWORD,
+                                  bytes.fromhex(val) if tipo == "binary" else val)
+    salva_stato(finestre_prima=None)
     for parola in ("ImmersiveColorSet", "WindowsThemeElement"):  # WM_SETTINGCHANGE a tutte le finestre
         ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x1A, 0, parola, 2, 3000, None)
-    return True, ("colori di Windows rimessi come prima" if togli else
-                  f"Windows scuro con la tua tinta su barre del titolo e bordi (`{NOME_CLI} finestre --togli` per tornare indietro)")
-
-
-def tema_windows():
-    nome = "Pleiad Fire Red"
-    f = next((c for c in file_windows_terminal() if os.path.isfile(c)), None)
-    if not f:
-        return False, "Windows Terminal non trovato: installalo dal Microsoft Store e rilancia"
-    try:
-        with open(f, encoding="utf-8-sig") as fh:
-            w = jsonc(fh.read())
-    except (OSError, ValueError) as e:
-        return False, f"impostazioni di Windows Terminal illeggibili ({e}): non le tocco"
-    nomi = ["black", "red", "green", "yellow", "blue", "purple", "cyan", "white"]
-    ct = colori_terminale()
-    schema = {"name": nome, "background": "#000000", "foreground": "#F2F2F2", "cursorColor": ct["cursore"].upper(),
-              "selectionBackground": ct["selezione"].upper()}
-    for i, c in enumerate(ct["ansi"]):
-        k = nomi[i % 8]
-        schema[("bright" + k.capitalize()) if i > 7 else k] = c.upper()
-    w["schemes"] = [x for x in w.get("schemes", []) if x.get("name") != nome] + [schema]
-    prof = w.setdefault("profiles", {})
-    if isinstance(prof, list):
-        prof = w["profiles"] = {"list": prof}
-    prof.setdefault("defaults", {}).update(colorScheme=nome, opacity=100, useAcrylic=False)
-    # la barra in alto (schede e titolo) nera come lo sfondo, non il grigio del tema di Windows
-    w["themes"] = [x for x in w.get("themes", []) if x.get("name") != nome] + [{
-        "name": nome, "window": {"applicationTheme": "dark", "useMica": False},
-        "tabRow": {"background": "#000000FF", "unfocusedBackground": "#000000FF"},
-        "tab": {"background": "terminalBackground", "unfocusedBackground": "#000000FF", "showCloseButton": "hover"}}]
-    w["theme"] = nome
-    if not os.path.exists(f + ".prima-di-crew"):  # la copia resta quella di prima del primo giro
-        shutil.copy(f, f + ".prima-di-crew")
-    # l'intro a ogni scheda nuova di PowerShell: dalla riga di comando del profilo di Windows Terminal ($PROFILE
-    # no: su Windows Home la policy Restricted non lo esegue, sanghez 28/10)
-    cli = os.path.join(BIN, f"{NOME_CLI}.cmd")
-    for x in prof.get("list", []):
-        c, sorg = str(x.get("commandline", "")).lower(), str(x.get("source", ""))
-        if "intro" in c and "starship" in c:
-            continue
-        if sorg == "Windows.Terminal.PowershellCore" or "pwsh" in c:
-            exe = "pwsh.exe"
-        elif "powershell" in c or "powershell" in str(x.get("name", "")).lower():
-            exe = "powershell.exe"
-        else:
-            continue
-        # Starship dalla riga di comando, non da $PROFILE (Restricted, vedi sopra)
-        x["commandline"] = (f"{exe} -NoLogo -NoExit -Command \"& {ps_testo(cli)} intro; if (Get-Command starship -EA 0) "
-                            "{ Invoke-Expression (&starship init powershell) }\"")
-    scrivi_json(f, w)
-    ps = shutil.which("powershell") and subprocess.run(["powershell", "-NoProfile", "-Command", "$PROFILE"],
-                                                       capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.strip()
-    if ps and os.path.isfile(ps):  # la riga della versione di prima, che con Restricted dà errore a ogni scheda
-        testo = open(ps, encoding="utf-8-sig").read()
-        if "# Pleyades tools" in testo:
-            with open(ps, "w", encoding="utf-8") as fh:
-                fh.write("".join(r for r in testo.splitlines(True) if "# Pleyades tools" not in r))
-    return True, f"schema «{nome}» predefinito in Windows Terminal (copia: settings.json.prima-di-crew), intro nelle schede nuove"
-
-
-def tema_terminale():
-    """Mac: il profilo «Pleiad Fire Red» del Terminale (nero pieno, colori del tema, intro all'apertura),
-    predefinito per le finestre nuove. Solo Mac: altrove lo sfondo nero si sceglie nelle impostazioni del terminale."""
-    nome = "Pleiad Fire Red"
-    ct = colori_terminale()
-    ansi = ct["ansi"]
-    nomi = ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"]
-    p = {"name": nome, "type": "Window Settings", "ProfileCurrentVersion": 2.07, "columnCount": 110, "rowCount": 32,
-         "BackgroundColor": colore_ns("#000000"), "TextColor": colore_ns("#f2f2f2"), "TextBoldColor": colore_ns("#ffffff"),
-         "CursorColor": colore_ns(ct["cursore"]), "SelectionColor": colore_ns(ct["selezione"]), "BackgroundBlur": 0.0,
-         "CommandString": "pleyades-cli intro", "RunCommandAsShell": False, "shellExitAction": 1}
-    for i, c in enumerate(ansi):
-        p[f"ANSI{'Bright' if i > 7 else ''}{nomi[i % 8]}Color"] = colore_ns(c)
-    f = os.path.join(CARTELLA, f"{nome}.terminal")
-    with open(f, "wb") as fh:
-        plistlib.dump(p, fh)
-    # aprire il file lo importa (e apre una finestra con l'intro); poi diventa il profilo delle finestre nuove
-    subprocess.run(["open", f], check=False)
-    time.sleep(1.5)
-    r = subprocess.run(["osascript", "-e", f'tell application "Terminal" to set default settings to settings set "{nome}"',
-                        "-e", f'tell application "Terminal" to set startup settings to settings set "{nome}"'],
-                       capture_output=True, text=True)
-    if r.returncode:
-        return False, f"profilo importato ma non predefinito: Terminale → Impostazioni → Profili → «{nome}» → Predefinito"
-    return True, f"profilo «{nome}» predefinito: le finestre nuove del Terminale sono nere, con l'intro"
+    return True, "colori di Windows rimessi come prima"
 
 
 # ───────────────────────────── disinstalla ─────────────────────────────
@@ -4440,9 +3106,9 @@ def tema_terminale():
 
 RC_PATH = ("# pleyades-cli: i comandi in ~/.local/bin (pleyades-cli, claude, gh)",
            'export PATH="$HOME/.local/bin:$PATH"')  # come le scrive installa_comando
-RC_PROMPT = f"# prompt Pleiadi Studio (colori: {NOME_CLI} aspetto)"  # tema_prompt, sopra a eval "$(starship init …)"
-RC_SALVASCHERMO = ("# >>> salvaschermo Pleiadi (pleyades-cli aspetto)", "# <<< salvaschermo Pleiadi")  # tema_salvaschermo
-SEGNO_STARSHIP = "# scritto da pleyades-cli aspetto"  # tema_prompt
+RC_PROMPT = f"# prompt Pleiadi Studio (colori: {NOME_CLI} aspetto)"  # come lo scrivevano le versioni di prima del 22/12
+RC_SALVASCHERMO = ("# >>> salvaschermo Pleiadi (pleyades-cli aspetto)", "# <<< salvaschermo Pleiadi")
+SEGNO_STARSHIP = "# scritto da pleyades-cli aspetto"
 
 
 def togli_righe(testo, commento, riga):
@@ -4500,6 +3166,27 @@ def togli_segreto(utente, servizio=PORTACHIAVI_STUDIO):
     return ha("secret-tool") and run("secret-tool", "clear", "service", servizio, "account", utente)[0] == 0
 
 
+def senza_scritte(s):
+    """Senza le parole della rotella e la barra di stato che crew metteva fino al 22/12; quelle della persona restano."""
+    if s.get("spinnerVerbs") == {"mode": "append", "verbs": PAROLE_ROTELLA}:
+        del s["spinnerVerbs"]
+    if "personale.py" in json.dumps(s.get("statusLine", "")):
+        del s["statusLine"]
+
+
+def senza_aspetto_claude(s):
+    """Senza scritte e tema dello studio, solo se sono quelli di crew."""
+    senza_scritte(s)
+    if str(s.get("theme", "")).startswith("custom:tema-studio:"):
+        del s["theme"]
+    ep = s.get("enabledPlugins")
+    if isinstance(ep, dict) and "tema-studio@claude-crew" in ep:
+        del ep["tema-studio@claude-crew"]
+        if not ep:
+            del s["enabledPlugins"]
+    return s
+
+
 def senza_chiavi_crew(s):
     """~/.claude/settings.json senza le chiavi di impostazioni_utente e tema, solo se hanno ancora il valore di crew."""
     env = s.get("env")
@@ -4509,16 +3196,7 @@ def senza_chiavi_crew(s):
             del s["env"]
     if s.get("autoCompactWindow") == TETTO_CONTESTO:
         del s["autoCompactWindow"]
-    if str(s.get("theme", "")).startswith("custom:tema-studio:"):
-        del s["theme"]
-    if s.get("spinnerVerbs") == {"mode": "append", "verbs": PAROLE_ROTELLA}:
-        del s["spinnerVerbs"]
-    ep = s.get("enabledPlugins")
-    if isinstance(ep, dict) and "tema-studio@claude-crew" in ep:
-        del ep["tema-studio@claude-crew"]
-        if not ep:
-            del s["enabledPlugins"]
-    return s
+    return senza_aspetto_claude(s)
 
 
 def dis_pianifica(prova):
@@ -4539,7 +3217,7 @@ def dis_pianifica(prova):
 def dis_finestre(prova):
     if not (WIN and stato().get("finestre_prima")):
         return None
-    ok, cosa = (True, "") if prova else tema_finestre(togli=True)
+    ok, cosa = (True, "") if prova else finestre_di_prima()
     return Esito("disinstalla: colori di Windows", ok, cosa, nota="i colori di Windows di prima")
 
 
@@ -4595,6 +3273,21 @@ def dis_claude(prova):
             os.remove(p + ".prima-di-crew")
     return Esito("disinstalla: impostazioni di Claude", True,
                  nota="tolte le chiavi di crew da ~/.claude/settings.json (HTTPS, compattazione, tema, rotella)")
+
+
+def togli_aspetto(ui):
+    """`pleyades-cli aspetto --togli`: annulla tutto ciò che le versioni di prima hanno colorato su questo computer."""
+    fatto = note(dis_terminale(False), dis_prompt(False), dis_finestre(False))
+    p = os.path.join(CASA, ".claude", "settings.json")
+    s = leggi_json(p)
+    if isinstance(s, dict):
+        prima = json.dumps(s, sort_keys=True)
+        if json.dumps(senza_aspetto_claude(s), sort_keys=True) != prima:
+            scrivi_json(p, s)
+            fatto.append("tema e parole di Claude")
+    salva_stato(terminale_messo=None, aspetto=None)
+    ui.esito(Esito("aspetto tolto", True, nota="; ".join(fatto) or "non c'era niente da togliere"))
+    return 0
 
 
 def dis_comandi(prova):
@@ -4771,7 +3464,7 @@ def disinstalla(ui, prova=False, si=False):
 class JsonUI:
     """Ogni cosa che la guida mostrerebbe = una riga JSON su stdout, per l'avanzamento dal vivo nell'app. Le domande
     hanno già la risposta: accendere è la scelta; un testo da scrivere resta vuoto."""
-    eof, pieno, colori, nome = False, False, False, NOME_CLI
+    eof, colori, nome = False, False, NOME_CLI
 
     def __init__(self):
         self.esiti = []
@@ -4791,7 +3484,6 @@ class JsonUI:
     def link(self, nome, url): self.riga("link", nome=nome, url=url)
     def passo(self, n, tot, t, spiega=""): self.riga("titolo", testo=t)
     def intestazione(self, t): pass
-    def pulisci(self): pass
     def riepilogo(self, minuti): pass
     def c(self, codice, t): return t
     def scegli(self, domanda, opzioni): return 0
@@ -4911,8 +3603,6 @@ INTERRUTTORI = {
         "il profilo resta: Impostazioni di Sistema → Generali → Gestione dispositivi → «Rimuovi»"],
         lambda: MAC and profilo_dav_installato(), False),
     "ruolo": (lambda ui: per_progetto(ui, "ruolo"), togli_ruolo, ruolo_presente, False),
-    "aspetto": (voce_tema, lambda: note(dis_terminale(False), dis_prompt(False), dis_finestre(False)), lambda: terminale_messo(),
-                False),
 }
 
 
@@ -4987,7 +3677,7 @@ def interruttore(ui, i, su, json_out):
 
 
 def log_pianificato():
-    """Il log dell'attività in aggiunta, non riscritto: con "w" il giro di 5 minuti dopo cancellava l'errore di quello
+    """Il log dell'attività in aggiunta, non riscritto: con "w" il giro dopo cancellava l'errore di quello
     fallito (02/11). Oltre 200 kB resta solo la metà più nuova."""
     try:
         if os.path.getsize(LOG_PIANO) > 200_000:
@@ -5014,14 +3704,8 @@ def main():
             return hook()
         except Exception:
             return 0
-    if a[:1] == ["salvaschermo"]:
-        if os.environ.get("TERM_PROGRAM") == "claude-desktop":  # pannelli nascosti dell'app Claude: animazioni invisibili
-            return 0                                           # che consumano CPU (6 insieme sul Mac, 2026-11-01)
-        return intro(salvaschermo=True)
-    if a[:1] == ["intro"]:
-        if "--256" in a:
-            os.environ["PLEYADES_COLORI"] = "256"
-        return intro(resta="--resta" in a)
+    if a[:1] in (["salvaschermo"], ["intro"]):  # tolti il 22/12: i terminali già configurati li chiamano ancora
+        return 0
     if a[:1] in (["-h"], ["--help"], ["aiuto"]):
         print(__doc__)
         return 0
@@ -5041,12 +3725,12 @@ def main():
     path_aggiornato()
     if a[:1] in (["accendi"], ["spegni"]) and len(a) > 1:
         js = "--json" in a
-        return interruttore(JsonUI() if js else interfaccia(), a[1], a[0] == "accendi", js)
+        return interruttore(JsonUI() if js else Terminale(), a[1], a[0] == "accendi", js)
     for x in a:
         if x.startswith("--studio="):
             salva_stato(studio=studio_url(x.split("=", 1)[1]))
     a = [x for x in a if not x.startswith("--studio=")]
-    ui = interfaccia()
+    ui = Terminale()
     try:
         if not a:
             return menu(ui) if stato().get("guida_fatta") else guida(ui, [])
@@ -5073,14 +3757,11 @@ def main():
             ui.esito(Esito(f"{'preso' if cmd == 'prendi' else 'tolto'}: {a[1]}", ok, cosa,
                            nota="valido dalla prossima sessione di Claude Code"))
             return 0 if ok else 1
-        if cmd == "tema":
-            return voce_tema(ui)
-        if cmd == "aspetto":
-            return voce_aspetto(ui)
-        if cmd == "finestre":
-            ok, cosa = tema_finestre(togli="--togli" in a)
-            ui.esito(Esito("colori di Windows", ok, cosa, nota="se una barra resta com'era: esci e rientra da Windows"))
-            return 0 if ok else 1
+        if cmd in ("aspetto", "tema", "finestre"):
+            if "--togli" not in a:
+                print(f"L'aspetto non c'è più: `{NOME_CLI} aspetto --togli` rimette i colori di prima.")
+                return 0
+            return togli_aspetto(ui)
         if cmd == "disinstalla":
             return disinstalla(ui, prova="--prova" in a, si="--si" in a)
         if cmd == "pianifica":
@@ -5106,13 +3787,8 @@ def main():
         print(f"pleyades-cli: comando «{cmd}» sconosciuto. `pleyades-cli --help` per l'elenco.")
         return 2
     except KeyboardInterrupt:
-        for x in list(SCHERMI):
-            x.chiudi()
         print("\n   Interrotto. Rilancia `pleyades-cli` quando vuoi: riparte da dove eri.")
         return 130
-    finally:
-        for x in list(SCHERMI):
-            x.chiudi()
 
 
 if __name__ == "__main__":

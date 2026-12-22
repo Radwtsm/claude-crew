@@ -1,6 +1,6 @@
 {
   "name": "regole",
-  "description": "Base per tutti: skill regole-crew (regole comuni, sempre attive), annota-lezione (un problema risolto diventa lezione per tutti), organizza-claude (struttura comune), raccogli-skill (inventario di tutti i tuoi strumenti), condividi-skill e installa-crew",
+  "description": "Base per tutti: skill regole-crew (regole comuni), annota-lezione (un problema risolto diventa lezione per tutti), organizza-claude (struttura comune), raccogli-skill (inventario di tutti i tuoi strumenti), condividi-skill e installa-crew",
   "author": {
     "name": "crew"
   },

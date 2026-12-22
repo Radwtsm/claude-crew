@@ -1,22 +1,22 @@
 ---
 name: ripara-allineamento
-description: Trova e sistema perché un computer della squadra non è all'ultima versione (pleyades-cli, plugin, progetto). Usala quando l'avvio dice «Squadra non allineata» o «da sistemare», per "sono indietro", "non mi arrivano gli aggiornamenti", "squadra rossa".
+description: Trova e sistema perché un computer della squadra non è all'ultima versione (pleyades-cli, plugin, progetto). Usala per "sono indietro", "non mi arrivano gli aggiornamenti", "squadra rossa".
 ---
 
 # Ripara l'allineamento
 
-Ogni computer acceso si allinea da solo entro ~5 minuti da un push: qui si ripara quando non succede. Lavora sul
+Ogni computer acceso si allinea da solo entro un'ora da un push: qui si ripara quando non succede. Lavora sul
 computer di chi è indietro, con il suo Claude. Prima la diagnosi, poi le correzioni con l'ok dell'utente (domanda a
 crocette).
 
 ## Come funziona (per capire dove si rompe)
 1. **Attività pianificata** (launchd sul Mac, Utilità di pianificazione su Windows «Pleyades tools», cron su Linux):
-   ogni 5 minuti `pleyades-cli auto --leggero`, anche con Claude chiuso: pochi `git ls-remote`; c'è un commit nuovo
+   ogni ora `pleyades-cli auto --leggero`, anche con Claude chiuso: pochi `git ls-remote`; c'è un commit nuovo
    (crew.py, progetto, plugin) → il giro intero. `auto` rimette l'attività da sola. Un solo giro alla volta.
 2. **Avvio di Claude**: l'hook del plugin `regole` lancia lo stesso `auto` in background.
 3. `auto` = `aggiorna` (crew.py da GitHub, cataloghi, `claude plugin update` di ogni plugin, `git pull` dei
    progetti) + `controlla --talk` (il resoconto 🔎 nella stanza, solo se è cambiato) + `squadra`.
-4. **Sessione aperta**: i plugin nuovi valgono dalla sessione dopo; l'hook lo dice a Claude una volta.
+4. **Sessione aperta**: i plugin nuovi valgono dalla sessione dopo. Nessuno avvisa: com'è andata lo dice `diagnosi`.
 5. `pleyades-cli squadra` confronta l'ultimo 🔎 di ognuno con l'ultima versione pubblicata: rosso = diverso,
    meno di tutti i controlli a posto, o resoconto di più di 7 giorni.
 

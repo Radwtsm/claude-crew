@@ -83,22 +83,21 @@ if crew.WIN:
 # il setup: comando e PATH, chiavi di Claude, prompt, salvaschermo, icona, terminale, portachiavi
 crew.installa_comando()
 crew.impostazioni_utente()
-crew.tema(terminale=False)
 s = crew.leggi_json(os.path.join(CASA, ".claude", "settings.json"))
+s.update(theme="custom:tema-studio:pleyades-studio-rosso",  # il look delle versioni di prima
+         spinnerVerbs={"mode": "append", "verbs": crew.PAROLE_ROTELLA})
+s["enabledPlugins"]["tema-studio@claude-crew"] = True
 s["enabledPlugins"]["nuovo@altro"] = True  # un plugin preso dalla persona dopo il setup: deve restare
 crew.scrivi_json(os.path.join(CASA, ".claude", "settings.json"), s)
 impostazioni["enabledPlugins"]["nuovo@altro"] = True
 if not crew.WIN:
-    finta = os.path.join(CASA, "finta-bin")
-    scrivi(os.path.join("finta-bin", "starship"), "#!/bin/sh\n")
-    os.chmod(os.path.join(finta, "starship"), 0o755)
-    os.environ["PATH"] = finta + os.pathsep + os.environ.get("PATH", "")
-    crew.tema_prompt()
-    shutil.rmtree(finta)
-    crew.tema_salvaschermo({"salvaschermo": 5})
-    if "salvaschermo" not in open(os.path.join(CASA, ".zshrc"), encoding="utf-8").read() and crew.MAC:
-        male.append("preparazione: blocco del salvaschermo mancante")
-    crew.icona_desktop(crew.NOME_CLI)
+    for rc, sh in ((".zshrc", "zsh"), (".bashrc", "bash")):  # le righe delle versioni di prima del 22/12
+        with open(os.path.join(CASA, rc), "a", encoding="utf-8") as f:
+            f.write(f'\n{crew.RC_PROMPT}\neval "$(starship init {sh})"\n')
+    scrivi(os.path.join(".config", "starship.toml"), crew.SEGNO_STARSHIP + "\n")
+    with open(os.path.join(CASA, ".zshrc"), "a", encoding="utf-8") as f:
+        f.write(f"\n{crew.RC_SALVASCHERMO[0]}\nTMOUT=300\n{crew.RC_SALVASCHERMO[1]}\n")
+    scrivi(os.path.join("Desktop", "Pleyades tools.command" if crew.MAC else "pleyades-tools.desktop"), "x")
 else:
     scrivi(os.path.join("Desktop", "Pleyades tools.lnk"), "lnk")
     shutil.copy(wt, wt + ".prima-di-crew")

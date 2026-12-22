@@ -1,14 +1,9 @@
 {
-  "description": "Passa a Claude le regole comuni a ogni sessione; all'avvio allinea tutti gli strumenti (allinea.py → pleyades-cli auto, in background; a sessione aperta avvisa se sono arrivati plugin nuovi); controlla subito ogni regola o skill appena scritta (lint_regole.py); con ~/claude-personale (skill configura-claude): pull e memoria unica all'avvio, commit + push a fine risposta, avviso di uso alto (python3, o python su Windows)",
+  "description": "Muti, tranne la skill di un plugin spento quando la richiesta parla del suo tema: allineamento degli strumenti in background e sincronizzazione di ~/claude-personale (python3, o python su Windows)",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/skills/regole-crew/SKILL.md\"",
-            "timeout": 10
-          },
           {
             "type": "command",
             "command": "python3 -c '' 2>/dev/null || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/personale.py\" inizio",
@@ -28,23 +23,6 @@
             "type": "command",
             "command": "command -v python >/dev/null 2>&1 || exit 0; python \"${CLAUDE_PLUGIN_ROOT}/scripts/allinea.py\" --se-manca-python3",
             "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -c '' 2>/dev/null || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/lint_regole.py\" --hook",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "command -v python >/dev/null 2>&1 || exit 0; python \"${CLAUDE_PLUGIN_ROOT}/scripts/lint_regole.py\" --hook --se-manca-python3",
-            "timeout": 15
           }
         ]
       }
@@ -70,22 +48,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c '' 2>/dev/null || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/personale.py\" avviso",
+            "command": "python3 -c '' 2>/dev/null || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/personale.py\" skill",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "command -v python >/dev/null 2>&1 || exit 0; python \"${CLAUDE_PLUGIN_ROOT}/scripts/personale.py\" avviso --se-manca-python3",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "python3 -c '' 2>/dev/null || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/allinea.py\" --turno",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "command -v python >/dev/null 2>&1 || exit 0; python \"${CLAUDE_PLUGIN_ROOT}/scripts/allinea.py\" --turno --se-manca-python3",
+            "command": "command -v python >/dev/null 2>&1 || exit 0; python \"${CLAUDE_PLUGIN_ROOT}/scripts/personale.py\" skill --se-manca-python3",
             "timeout": 10
           }
         ]

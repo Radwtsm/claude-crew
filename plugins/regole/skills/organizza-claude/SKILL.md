@@ -58,8 +58,7 @@ Ogni risposta di Claude rilegge tutto ciò che è sempre caricato; in una sessio
 - **Plugin accesi per progetto**: ogni descrizione di skill entra a ogni risposta, quindi in un repo restano accesi
   solo i plugin del suo lavoro (`enabledPlugins` nel `.claude/settings.json` del progetto, nel repo così arriva a
   tutti); uno spento si accende con una riga quando serve. Descrizioni ≤ 300 caratteri (il lint lo controlla).
-- **Testi all'avvio solo se servono sempre**: il resto entra al primo uso (es. le regole del codice al primo file
-  di codice modificato, plugin `codice`) o con una skill.
+- **Niente testi stampati dagli hook all'avvio**: le regole di un tema sono una skill (es. `regole-codice`).
 - **Un controllo, non solo una regola**: un file `limiti-contesto.txt` (byte massimi per file, glob ammessi) letto
   dal check del pre-commit blocca chi fa ricrescere CLAUDE.md, regole e lezioni (anche `somma`, `descrizioni`).
 - **Una sessione per argomento**, `/clear` dopo il commit; compattazione a 200k (`autoCompactWindow`).
